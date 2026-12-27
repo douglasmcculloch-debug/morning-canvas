@@ -1506,8 +1506,8 @@
 
   function isHockeyGame(ev) {
     const t = String((ev && ev.title) || "").toLowerCase();
-    if (t.includes("practice") || t.includes("skills") || t.includes("clinic")) return false;
-    return /\b(vs\.?|@|game|tournament|scrimmage|playoff)\b/i.test(t);
+    if (/\b(practice|skills|clinic|tryout|dryland|meeting)\b/i.test(t)) return false;
+    return /(^|\s)(@|vs\.?|versus)(\s|$)|\b(game|tournament|scrimmage|playoff|jamboree)\b/i.test(t);
   }
 
   function resolveKnownRink(locationStr) {
@@ -1713,6 +1713,8 @@
 
       const driveMin = rink ? rink.driveMin : 25;
       const arrivalBuffer = isGame ? 60 : 25;
+      const arriveDt = new Date(dt.getTime() - arrivalBuffer * 60000);
+      const arriveStr = arriveDt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       const leaveDt = new Date(dt.getTime() - (driveMin + arrivalBuffer + adv.extraMin) * 60000);
       const leaveStr = leaveDt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
@@ -1729,6 +1731,7 @@
 
       const leaveCls = adv.tone === "alert" ? " alert" : adv.tone === "warn" ? " warn" : "";
       const noteCls = adv.tone === "alert" ? " alert" : adv.tone === "ok" ? " ok" : "";
+      const earlyLabel = isGame ? "1h early" : `${arrivalBuffer}m early`;
 
       card.innerHTML = `
         <div class="rink-card-top">
@@ -1742,12 +1745,12 @@
         </div>
         <div class="rink-wx-row">${wxHtml}</div>
         <div class="rink-travel-row">
-          <span class="rink-leave-pill${leaveCls}" title="Includes ${formatDurationMin(driveMin)} drive + ${arrivalBuffer}m early${adv.extraMin ? ` + ${adv.extraMin}m weather buffer` : ""}">
+          <span class="rink-leave-pill${leaveCls}" title="Arrive by ${escapeHtml(arriveStr)} (${earlyLabel}) · ${formatDurationMin(driveMin)} drive${adv.extraMin ? ` + ${adv.extraMin}m weather buffer` : ""}">
             🚗 Leave ${escapeHtml(leaveStr)} · ${formatDurationMin(driveMin)}
           </span>
           <a class="rink-maps-link" href="${mapsUrl}" target="_blank" rel="noopener">Maps →</a>
         </div>
-        <div class="rink-alert-note${noteCls}">${escapeHtml(adv.text)}</div>
+        <div class="rink-alert-note${noteCls}">Arrive ${escapeHtml(arriveStr)} (${earlyLabel}) · ${escapeHtml(adv.text)}</div>
       `;
       cardsWrap.appendChild(card);
     });
