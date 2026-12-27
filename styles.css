@@ -1045,6 +1045,7 @@ body[data-density="glance"] .footer-pill {
 /* Distinct bold accent variable per zone (zero purple/pink!) */
 .zone-pill[data-zone="weather"]  { --z-accent: #155ea8; --z-soft: #dcebfd; --z-dark-bg: #12263d; }
 .zone-pill[data-zone="calendar"] { --z-accent: #0b6e78; --z-soft: #d5eff2; --z-dark-bg: #102b30; }
+.zone-pill[data-zone="gameday"]  { --z-accent: #d94832; --z-soft: #fde4df; --z-dark-bg: #341814; }
 .zone-pill[data-zone="renewals"] { --z-accent: #b45309; --z-soft: #fef3c7; --z-dark-bg: #31210e; }
 .zone-pill[data-zone="punchlist"] { --z-accent: #3f6212; --z-soft: #e6f2d3; --z-dark-bg: #1e2d10; }
 .zone-pill[data-zone="emails"]   { --z-accent: #c25115; --z-soft: #fde4d2; --z-dark-bg: #351f15; }
@@ -3374,78 +3375,52 @@ body[data-density="glance"] .renewals-list {
 }
 
 /* ==========================================================
-   Game-Day Weather & Travel Strip (Luca Crossbar Rinks)
+   Game-Day Weather & Travel Zone (Movable & Resizable!)
    ========================================================== */
-.gameday-strip {
-  margin-bottom: 16px;
-  background: var(--surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid color-mix(in srgb, #d94832 28%, var(--border));
-  border-left: 5px solid #d94832;
-  border-radius: 22px;
-  box-shadow: var(--shadow-sm);
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-body[data-density="glance"] .gameday-strip {
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  gap: 8px;
-}
-
-.gameday-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.gameday-title-wrap {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.gameday-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #d94832;
-  color: #ffffff;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-}
-
 .gameday-sub {
   font-size: 0.76rem;
   color: var(--text-soft);
   font-weight: 500;
-}
-
-.gameday-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 13px;
+  background: var(--surface-muted);
 }
 
 .gameday-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
   gap: 10px;
 }
 
-.gameday-strip.collapsed .gameday-cards {
-  display: none;
+.zone-pill[data-zone="gameday"].span-3 .gameday-cards,
+.zone-pill[data-zone="gameday"].span-4 .gameday-cards,
+.zone-pill[data-zone="gameday"].span-5 .gameday-cards,
+.zone-pill[data-zone="gameday"].w-eighth .gameday-cards {
+  grid-template-columns: 1fr;
+  max-height: 295px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.zone-pill[data-zone="gameday"].span-6 .gameday-cards {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.gameday-cards::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gameday-cards::-webkit-scrollbar-thumb {
+  background: rgba(130, 138, 150, 0.25);
+  border-radius: 999px;
+}
+
+body[data-density="glance"] .zone-pill[data-zone="gameday"].span-3 .gameday-cards,
+body[data-density="glance"] .zone-pill[data-zone="gameday"].span-4 .gameday-cards {
+  max-height: 245px;
 }
 
 .rink-card {
