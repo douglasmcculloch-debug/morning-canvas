@@ -60,6 +60,7 @@
   ];
 
   const ZONE_META = [
+    { id: "gameday", title: "Luca's Rink Weather & Travel", span: "span-12" },
     { id: "weather", title: "Local Weather", span: "span-3" },
     { id: "calendar", title: "Calendar at a Glance", span: "span-3" },
     { id: "renewals", title: "Renewals Due Soon", span: "span-3" },
@@ -74,8 +75,9 @@
   const LAYOUT_PRESETS = {
     glance: {
       density: "glance",
-      order: ["weather", "calendar", "renewals", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
+      order: ["gameday", "weather", "calendar", "renewals", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
       spans: {
+        gameday: "span-12",
         weather: "span-3",
         calendar: "span-3",
         renewals: "span-3",
@@ -89,8 +91,9 @@
     },
     threeCol: {
       density: "glance",
-      order: ["weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "wellness", "markets"],
+      order: ["gameday", "weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "wellness", "markets"],
       spans: {
+        gameday: "span-12",
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
@@ -104,8 +107,9 @@
     },
     cozy: {
       density: "cozy",
-      order: ["weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "markets", "wellness"],
+      order: ["gameday", "weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "markets", "wellness"],
       spans: {
+        gameday: "span-12",
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
@@ -229,8 +233,15 @@
       if (!merged.links.some((l) => l && l.label === "SubTracker")) {
         merged.links.unshift({ label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" });
       }
+      // Ensure gameday is placed cleanly at top if missing from older saved layouts
+      if (!merged.layoutOrder.includes("gameday")) {
+        merged.layoutOrder.unshift("gameday");
+      }
       // Ensure renewals sits right next to calendar if missing from older saved layouts
-      if (!merged.layoutOrder.includes("renewals")) {
+      if (!merged.layoutOrder.includes("gameday")) {
+      merged.layoutOrder.unshift("gameday");
+    }
+    if (!merged.layoutOrder.includes("renewals")) {
         const calIdx = merged.layoutOrder.indexOf("calendar");
         if (calIdx !== -1) merged.layoutOrder.splice(calIdx + 1, 0, "renewals");
         else merged.layoutOrder.push("renewals");
@@ -1683,24 +1694,19 @@
     const strip = document.getElementById("gameDayStrip");
     const cardsWrap = document.getElementById("gameDayCards");
     const summaryEl = document.getElementById("gameDaySummary");
-    const toggleBtn = document.getElementById("gameDayToggleBtn");
     if (!strip || !cardsWrap) return;
 
     const allUpcoming = getUpcomingCrossbarEvents("all");
-    if (!allUpcoming.length) {
-      strip.classList.add("hidden");
-      return;
-    }
-
-    strip.classList.remove("hidden");
-    const collapsed = Boolean(state.gameDayCollapsed);
-    strip.classList.toggle("collapsed", collapsed);
-    if (toggleBtn) toggleBtn.textContent = collapsed ? "Show" : "Hide";
-
     const filterMode = state.gameDayFilter || "all";
     document.querySelectorAll("#gameDayFilterTabs .mini-pill").forEach((b) => {
       b.classList.toggle("active", b.dataset.gdFilter === filterMode);
     });
+
+    if (!allUpcoming.length) {
+      if (summaryEl) summaryEl.textContent = "No upcoming Crossbar games or practices on the calendar right now.";
+      cardsWrap.innerHTML = `<div class="punch-empty">When Crossbar adds Luca's next game or practice, rink weather &amp; leave-by times will appear here automatically.</div>`;
+      return;
+    }
 
     const shown = getUpcomingCrossbarEvents(filterMode).slice(0, 6);
     const gamesCount = allUpcoming.filter(isHockeyGame).length;
@@ -2239,6 +2245,9 @@
       merged.links.unshift({ label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" });
     }
     if (!Array.isArray(merged.layoutOrder)) merged.layoutOrder = [...base.layoutOrder];
+    if (!merged.layoutOrder.includes("gameday")) {
+      merged.layoutOrder.unshift("gameday");
+    }
     if (!merged.layoutOrder.includes("renewals")) {
       const ci = merged.layoutOrder.indexOf("calendar");
       if (ci !== -1) merged.layoutOrder.splice(ci + 1, 0, "renewals");
