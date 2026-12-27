@@ -17,6 +17,8 @@
 
   let currentUser = null;
   let renewalsData = [];
+  let punchListItems = [];
+  let editingPunchId = null;
   let cloudSaveTimer = null;
   let lastLocalPushAt = 0;
   let realtimeChannel = null;
@@ -62,53 +64,57 @@
     { id: "calendar", title: "Calendar at a Glance", span: "span-3" },
     { id: "renewals", title: "Renewals Due Soon", span: "span-3" },
     { id: "calcium", title: "Calcium Tracker (1,200 mg)", span: "span-3" },
-    { id: "emails", title: "Daily Emails", span: "span-3" },
-    { id: "focus", title: "Focus Studio", span: "span-3" },
-    { id: "markets", title: "Market Pulse", span: "span-3" },
-    { id: "wellness", title: "Daily Rhythm & Habits", span: "span-3" }
+    { id: "punchlist", title: "Punch List", span: "span-4" },
+    { id: "emails", title: "Daily Emails", span: "span-4" },
+    { id: "focus", title: "Focus Studio", span: "span-4" },
+    { id: "markets", title: "Market Pulse", span: "span-8" },
+    { id: "wellness", title: "Daily Rhythm & Habits", span: "span-4" }
   ];
 
   const LAYOUT_PRESETS = {
     glance: {
       density: "glance",
-      order: ["weather", "calendar", "renewals", "calcium", "emails", "focus", "markets", "wellness"],
+      order: ["weather", "calendar", "renewals", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
       spans: {
         weather: "span-3",
         calendar: "span-3",
         renewals: "span-3",
         calcium: "span-3",
-        emails: "span-3",
-        focus: "span-3",
-        markets: "span-3",
-        wellness: "span-3"
+        punchlist: "span-4",
+        emails: "span-4",
+        focus: "span-4",
+        markets: "span-8",
+        wellness: "span-4"
       }
     },
     threeCol: {
       density: "glance",
-      order: ["weather", "calendar", "renewals", "calcium", "emails", "focus", "wellness", "markets"],
+      order: ["weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "wellness", "markets"],
       spans: {
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
+        punchlist: "span-4",
         calcium: "span-4",
         emails: "span-4",
         focus: "span-4",
         wellness: "span-4",
-        markets: "span-8"
+        markets: "span-4"
       }
     },
     cozy: {
       density: "cozy",
-      order: ["weather", "calendar", "renewals", "calcium", "emails", "focus", "markets", "wellness"],
+      order: ["weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "markets", "wellness"],
       spans: {
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
+        punchlist: "span-6",
         calcium: "span-6",
         emails: "span-6",
         focus: "span-6",
-        markets: "span-6",
-        wellness: "span-6"
+        markets: "span-8",
+        wellness: "span-4"
       }
     }
   };
@@ -143,6 +149,7 @@
     renewalsWindow: "30",
     gameDayFilter: "all",
     gameDayCollapsed: false,
+    punchFilter: "open",
     calTab: "all",
     focusMode: "top3",
     weatherLoc: null,
@@ -228,8 +235,19 @@
         if (calIdx !== -1) merged.layoutOrder.splice(calIdx + 1, 0, "renewals");
         else merged.layoutOrder.push("renewals");
       }
+      // Ensure punchlist is placed cleanly if missing from older saved layouts
+      if (!merged.layoutOrder.includes("punchlist")) {
+        const calcIdx = merged.layoutOrder.indexOf("calcium");
+        if (calcIdx !== -1) merged.layoutOrder.splice(calcIdx + 1, 0, "punchlist");
+        else merged.layoutOrder.push("punchlist");
+      }
       // Ensure every known zone is present in layoutOrder
-      ZONE_META.forEach((z) => {
+      if (!merged.layoutOrder.includes("punchlist")) {
+      const calcIdx = merged.layoutOrder.indexOf("calcium");
+      if (calcIdx !== -1) merged.layoutOrder.splice(calcIdx + 1, 0, "punchlist");
+      else merged.layoutOrder.push("punchlist");
+    }
+    ZONE_META.forEach((z) => {
         if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
       });
       return merged;
@@ -268,6 +286,7 @@
       renewalsWindow: st.renewalsWindow || "30",
       gameDayFilter: st.gameDayFilter || "all",
       gameDayCollapsed: Boolean(st.gameDayCollapsed),
+      punchFilter: st.punchFilter || "open",
       calTab: st.calTab,
       focusMode: st.focusMode,
       weatherLoc: st.weatherLoc,
@@ -1887,6 +1906,276 @@
     }
   }
 
+  /* ---------------- Punch List (Cloud-Synced Random Notes + Priority) ---------------- */
+  const PRI_RANK = { high: 0, medium: 1, low: 2 };
+  const PRI_CYCLE = { high: "medium", medium: "low", low: "high" };
+  const PRI_LABEL = { high: "High", medium: "Med", low: "Low" };
+
+  function sortPunchItems(items) {
+    return [...items].sort((a, b) => {
+      if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+      const pa = PRI_RANK[a.priority] ?? 1;
+      const pb = PRI_RANK[b.priority] ?? 1;
+      if (pa !== pb) return pa - pb;
+      if (a.due_date && b.due_date && a.due_date !== b.due_date) {
+        return String(a.due_date).localeCompare(String(b.due_date));
+      }
+      if (a.due_date && !b.due_date) return -1;
+      if (!a.due_date && b.due_date) return 1;
+      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
+  }
+
+  function formatPunchDue(isoDate) {
+    const dt = parseLocalDate(isoDate);
+    if (!dt) return null;
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((dt - todayStart) / 86400000);
+    const short = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    if (diff < 0) return { text: `Overdue (${short})`, urgent: true };
+    if (diff === 0) return { text: "Due today", urgent: true };
+    if (diff === 1) return { text: "Due tomorrow", urgent: true };
+    if (diff <= 7) return { text: `Due ${short} (${diff}d)`, urgent: true };
+    return { text: `Due ${short}`, urgent: false };
+  }
+
+  function renderPunchList() {
+    const list = document.getElementById("punchList");
+    const updated = document.getElementById("punchUpdated");
+    if (!list) return;
+
+    const filter = state.punchFilter || "open";
+    const openItems = punchListItems.filter((i) => !i.done);
+    const highItems = openItems.filter((i) => i.priority === "high");
+    const doneItems = punchListItems.filter((i) => i.done);
+
+    document.querySelectorAll("#punchFilterTabs .mini-pill").forEach((b) => {
+      const f = b.dataset.punchFilter;
+      b.classList.toggle("active", f === filter);
+      if (f === "open") b.textContent = `Open (${openItems.length})`;
+      else if (f === "high") b.textContent = `High (${highItems.length})`;
+      else if (f === "done") b.textContent = `Done (${doneItems.length})`;
+    });
+
+    const filtered = sortPunchItems(
+      filter === "done" ? doneItems : filter === "high" ? highItems : openItems
+    );
+
+    list.innerHTML = "";
+    if (!filtered.length) {
+      const li = document.createElement("li");
+      li.className = "punch-empty";
+      li.textContent =
+        filter === "done"
+          ? "No completed punch list items yet."
+          : filter === "high"
+            ? "No high-priority items — nice!"
+            : "Punch list is clear — add anything that pops into your head above.";
+      list.appendChild(li);
+    } else {
+      filtered.forEach((item) => {
+        const li = document.createElement("li");
+        const pri = item.priority || "medium";
+        li.className = `punch-item pri-${pri}` + (item.done ? " is-done" : "");
+
+        const top = document.createElement("div");
+        top.className = "punch-item-top";
+
+        const chk = document.createElement("button");
+        chk.type = "button";
+        chk.className = "punch-check";
+        chk.textContent = item.done ? "✓" : "";
+        chk.title = item.done ? "Mark open" : "Mark complete";
+        chk.addEventListener("click", () => togglePunchDone(item));
+
+        const body = document.createElement("div");
+        body.className = "punch-body";
+        body.innerHTML = `<div class="punch-title">${escapeHtml(item.title)}</div>` +
+          (item.notes ? `<div class="punch-notes">${escapeHtml(item.notes)}</div>` : "");
+
+        const badges = document.createElement("div");
+        badges.className = "punch-badges";
+
+        const priBtn = document.createElement("button");
+        priBtn.type = "button";
+        priBtn.className = `pri-pill ${pri}`;
+        priBtn.textContent = PRI_LABEL[pri] || "Med";
+        priBtn.title = "Click to cycle priority (High → Med → Low)";
+        priBtn.addEventListener("click", () => cyclePunchPriority(item));
+        badges.appendChild(priBtn);
+
+        if (item.due_date) {
+          const dueInfo = formatPunchDue(item.due_date);
+          if (dueInfo) {
+            const dueEl = document.createElement("span");
+            dueEl.className = "punch-due-pill" + (dueInfo.urgent && !item.done ? " urgent" : "");
+            dueEl.textContent = dueInfo.text;
+            badges.appendChild(dueEl);
+          }
+        }
+        body.appendChild(badges);
+
+        const acts = document.createElement("div");
+        acts.className = "punch-row-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "punch-icon-btn";
+        editBtn.textContent = "✎";
+        editBtn.title = "Edit item or add notes";
+        editBtn.addEventListener("click", () => {
+          editingPunchId = editingPunchId === item.id ? null : item.id;
+          renderPunchList();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "punch-icon-btn del";
+        delBtn.textContent = "×";
+        delBtn.title = "Delete item";
+        delBtn.addEventListener("click", () => deletePunchItem(item));
+
+        acts.append(editBtn, delBtn);
+        top.append(chk, body, acts);
+        li.appendChild(top);
+
+        if (editingPunchId === item.id) {
+          const form = document.createElement("form");
+          form.className = "punch-edit-box";
+          form.innerHTML = `
+            <input type="text" name="title" value="${escapeHtml(item.title)}" placeholder="Task title" required />
+            <input type="text" name="notes" value="${escapeHtml(item.notes || "")}" placeholder="Optional note (e.g. phone #, quote, details…)" />
+            <div class="punch-edit-actions">
+              <select name="priority">
+                <option value="high"${pri === "high" ? " selected" : ""}>🔴 High</option>
+                <option value="medium"${pri === "medium" ? " selected" : ""}>🟡 Med</option>
+                <option value="low"${pri === "low" ? " selected" : ""}>🔵 Low</option>
+              </select>
+              <input type="date" name="due_date" value="${escapeHtml(item.due_date || "")}" />
+              <button type="submit" class="punch-add-btn">Save</button>
+              <button type="button" class="pill-btn-ghost" data-cancel-edit="1">Cancel</button>
+            </div>
+          `;
+          form.querySelector("[data-cancel-edit]").addEventListener("click", () => {
+            editingPunchId = null;
+            renderPunchList();
+          });
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const patch = {
+              title: String(fd.get("title") || "").trim(),
+              notes: String(fd.get("notes") || "").trim(),
+              priority: String(fd.get("priority") || "medium"),
+              due_date: String(fd.get("due_date") || "").trim() || null
+            };
+            if (!patch.title) return;
+            editingPunchId = null;
+            await updatePunchItem(item, patch);
+          });
+          li.appendChild(form);
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    if (updated) {
+      updated.textContent = `${openItems.length} open · ${highItems.length} high priority · tap badge to reprioritize`;
+    }
+  }
+
+  async function fetchPunchList() {
+    if (!currentUser) return false;
+    try {
+      const { data, error } = await sb
+        .from("morning_canvas_punchlist")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false });
+      if (error) return false;
+      punchListItems = Array.isArray(data) ? data : [];
+      renderPunchList();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function addPunchItem(title, priority, dueDate) {
+    if (!currentUser || !title) return;
+    setCloudBadge("syncing", "Saving…");
+    const row = {
+      user_id: currentUser.id,
+      title,
+      notes: "",
+      priority: priority || "medium",
+      due_date: dueDate || null,
+      done: false
+    };
+    const { data, error } = await sb.from("morning_canvas_punchlist").insert(row).select().single();
+    if (error) {
+      showToast("Couldn't save punch list item.");
+      setCloudBadge("offline", "Sync retry");
+      return;
+    }
+    if (data) punchListItems.unshift(data);
+    renderPunchList();
+    setCloudBadge("ok", "Cloud synced");
+    showToast(`Added "${title}" to Punch List`);
+  }
+
+  async function updatePunchItem(item, patch) {
+    Object.assign(item, patch);
+    renderPunchList();
+    if (!currentUser) return;
+    setCloudBadge("syncing", "Saving…");
+    const { error } = await sb
+      .from("morning_canvas_punchlist")
+      .update(patch)
+      .eq("id", item.id)
+      .eq("user_id", currentUser.id);
+    if (error) {
+      setCloudBadge("offline", "Sync retry");
+      await fetchPunchList();
+    } else {
+      setCloudBadge("ok", "Cloud synced");
+    }
+  }
+
+  async function togglePunchDone(item) {
+    const nextDone = !item.done;
+    await updatePunchItem(item, {
+      done: nextDone,
+      completed_at: nextDone ? new Date().toISOString() : null
+    });
+    if (nextDone) showToast(`Checked off "${item.title}"!`);
+  }
+
+  async function cyclePunchPriority(item) {
+    const nextPri = PRI_CYCLE[item.priority || "medium"] || "medium";
+    await updatePunchItem(item, { priority: nextPri });
+  }
+
+  async function deletePunchItem(item) {
+    punchListItems = punchListItems.filter((x) => x.id !== item.id);
+    renderPunchList();
+    if (!currentUser) return;
+    setCloudBadge("syncing", "Saving…");
+    const { error } = await sb
+      .from("morning_canvas_punchlist")
+      .delete()
+      .eq("id", item.id)
+      .eq("user_id", currentUser.id);
+    if (error) {
+      setCloudBadge("offline", "Sync retry");
+      await fetchPunchList();
+    } else {
+      setCloudBadge("ok", "Cloud synced");
+    }
+  }
+
   /* ---------------- Cloud Fetch: State, Feed & Renewals ---------------- */
   async function pullCloudState(silent = false) {
     if (!currentUser) return;
@@ -1954,6 +2243,11 @@
       const ci = merged.layoutOrder.indexOf("calendar");
       if (ci !== -1) merged.layoutOrder.splice(ci + 1, 0, "renewals");
       else merged.layoutOrder.push("renewals");
+    }
+    if (!merged.layoutOrder.includes("punchlist")) {
+      const calcIdx = merged.layoutOrder.indexOf("calcium");
+      if (calcIdx !== -1) merged.layoutOrder.splice(calcIdx + 1, 0, "punchlist");
+      else merged.layoutOrder.push("punchlist");
     }
     ZONE_META.forEach((z) => {
       if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
@@ -2046,6 +2340,9 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "subscriptions", filter: `user_id=eq.${uid}` }, async () => {
         await fetchRenewals();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "morning_canvas_punchlist", filter: `user_id=eq.${uid}` }, async () => {
+        await fetchPunchList();
+      })
       .subscribe();
   }
 
@@ -2057,7 +2354,7 @@
     const icon = document.querySelector("#refreshBtn .icon");
     if (icon) icon.classList.add("spinning");
     setCloudBadge("syncing", "Refreshing…");
-    await Promise.all([pullCloudState(true), fetchCloudFeed(), fetchRenewals(), fetchLiveWeather(true)]);
+    await Promise.all([pullCloudState(true), fetchCloudFeed(), fetchRenewals(), fetchPunchList(), fetchLiveWeather(true)]);
     renderAll();
     countdownSec = AUTO_REFRESH_SECONDS;
     setCloudBadge("ok", "Cloud synced");
@@ -2101,6 +2398,7 @@
     renderCalendar();
     renderGameDayStrip(true);
     renderRenewals();
+    renderPunchList();
     renderEmails();
     renderCalcium();
     renderFocusMode();
@@ -2206,6 +2504,32 @@
         state.gameDayCollapsed = !state.gameDayCollapsed;
         saveState();
         renderGameDayStrip(false);
+      });
+    }
+
+    // Punch List controls
+    document.querySelectorAll("#punchFilterTabs .mini-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.punchFilter = btn.dataset.punchFilter;
+        saveState();
+        renderPunchList();
+      });
+    });
+
+    const punchForm = document.getElementById("punchAddForm");
+    if (punchForm) {
+      punchForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const titleEl = document.getElementById("punchTitleInput");
+        const priEl = document.getElementById("punchPriorityInput");
+        const dueEl = document.getElementById("punchDueInput");
+        const title = titleEl.value.trim();
+        if (!title) return;
+        const pri = priEl.value || "medium";
+        const due = dueEl.value || null;
+        titleEl.value = "";
+        dueEl.value = "";
+        await addPunchItem(title, pri, due);
       });
     }
 
@@ -2655,11 +2979,18 @@
         return `Hockey heads-up: ${nextRinkEv.title} on ${dayStr} (${nextRinkInfo ? nextRinkInfo.short : "rink"}) — plan to leave by ${leaveStr}.`;
       })();
 
+      const openPunch = sortPunchItems(punchListItems.filter((i) => !i.done));
+      const highPunchCount = openPunch.filter((i) => i.priority === "high").length;
+      const punchLine = openPunch.length > 0
+        ? `Punch List: ${openPunch.length} open item${openPunch.length === 1 ? "" : "s"}${highPunchCount ? ` (${highPunchCount} high priority)` : ""} — top item: "${openPunch[0].title}"${openPunch[0].due_date ? ` (due ${openPunch[0].due_date})` : ""}.`
+        : null;
+
       const lines = [
         todayEvs.length > 0
           ? `Calendar glance: ${todayEvs.length} event${todayEvs.length === 1 ? "" : "s"} today — next up is "${todayEvs[0].title}".`
           : `Calendar is wide open today (${events.length} upcoming across all calendars).`,
         ...(nextRinkStr ? [nextRinkStr] : []),
+        ...(punchLine ? [punchLine] : []),
         nextRenewal
           ? `Renewal heads-up: ${nextRenewal.name} ($${nextRenewal.costNum.toFixed(2)}) is due ${nextRenewal.daysUntil <= 0 ? "today" : nextRenewal.daysUntil === 1 ? "tomorrow" : "in " + nextRenewal.daysUntil + " days"}.`
           : `Renewals look quiet — nothing due in the next 30 days.`,
@@ -3212,6 +3543,7 @@
           pullCloudState(true).then(() => renderAll());
           fetchCloudFeed();
           fetchRenewals();
+          fetchPunchList();
         } else if (cloudSaveTimer) {
           clearTimeout(cloudSaveTimer);
           cloudSaveTimer = null;
@@ -3227,7 +3559,7 @@
     }
 
     setCloudBadge("syncing", "Loading cloud…");
-    await Promise.all([pullCloudState(false), fetchCloudFeed(), fetchRenewals(), fetchLiveWeather(true)]);
+    await Promise.all([pullCloudState(false), fetchCloudFeed(), fetchRenewals(), fetchPunchList(), fetchLiveWeather(true)]);
     renderAll();
     setCloudBadge("ok", "Cloud synced");
     setupRealtimeSync();
