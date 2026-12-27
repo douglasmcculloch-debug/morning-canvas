@@ -3371,3 +3371,253 @@ body[data-density="glance"] .renewals-list {
   line-height: 1.45;
   text-align: center;
 }
+
+/* ==========================================================
+   Game-Day Weather & Travel Strip (Luca Crossbar Rinks)
+   ========================================================== */
+.gameday-strip {
+  margin-bottom: 16px;
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid color-mix(in srgb, #d94832 28%, var(--border));
+  border-left: 5px solid #d94832;
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body[data-density="glance"] .gameday-strip {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+.gameday-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gameday-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gameday-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #d94832;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+}
+
+.gameday-sub {
+  font-size: 0.76rem;
+  color: var(--text-soft);
+  font-weight: 500;
+}
+
+.gameday-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gameday-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.gameday-strip.collapsed .gameday-cards {
+  display: none;
+}
+
+.rink-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.15s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.rink-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: color-mix(in srgb, #d94832 45%, var(--border));
+}
+
+.rink-card.is-game {
+  border-top: 3px solid #d94832;
+}
+
+.rink-card.is-practice {
+  border-top: 3px solid var(--sky);
+}
+
+.rink-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rink-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.rink-kind-pill.game {
+  background: rgba(217, 72, 50, 0.14);
+  color: #c2331f;
+}
+
+[data-theme="dark"] .rink-kind-pill.game {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fca5a5;
+}
+
+.rink-kind-pill.practice {
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+
+.rink-when {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.rink-event-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rink-loc-line {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rink-wx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-size: 0.75rem;
+}
+
+.rink-wx-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rink-wx-detail {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rink-travel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 1px;
+}
+
+.rink-leave-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.rink-leave-pill.warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.rink-leave-pill.alert {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.rink-maps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--sky);
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sky-soft);
+  transition: opacity 0.15s ease;
+}
+
+.rink-maps-link:hover {
+  opacity: 0.85;
+}
+
+.rink-alert-note {
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--amber);
+}
+
+.rink-alert-note.alert {
+  color: var(--danger);
+}
+
+.rink-alert-note.ok {
+  color: var(--sage);
+}
