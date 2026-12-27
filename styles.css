@@ -2897,15 +2897,15 @@ body.arrange-mode .arrange-toolbar {
 
 .buddy-stage-btn {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: var(--buddy-size, 96px);
+  height: var(--buddy-size, 96px);
   padding: 0;
   border: none;
   background: transparent;
   cursor: grab;
   touch-action: none;
   border-radius: 50%;
-  transition: transform 0.16s ease;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease;
 }
 
 .buddy-stage-btn:active {
@@ -2914,8 +2914,118 @@ body.arrange-mode .arrange-toolbar {
 
 .buddy-stage-btn canvas {
   display: block;
-  width: 96px;
-  height: 96px;
+  width: 100%;
+  height: 100%;
+}
+
+.buddy-custom-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.buddy-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.buddy-custom-label {
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.buddy-size-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.buddy-size-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-soft);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.buddy-size-btn:hover {
+  border-color: var(--sky);
+  color: var(--text);
+}
+
+.buddy-size-btn.active {
+  background: var(--sky);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.buddy-swatches {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.buddy-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.buddy-swatch:hover {
+  transform: scale(1.14);
+}
+
+.buddy-swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--sky);
+  transform: scale(1.1);
+}
+
+.buddy-swatch-auto { background: linear-gradient(135deg, #ffffff 50%, #1e293b 50%); }
+.buddy-swatch-pearl { background: linear-gradient(135deg, #ffffff, #d7e3f0); }
+.buddy-swatch-cobalt { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.buddy-swatch-emerald { background: linear-gradient(135deg, #34d399, #047857); }
+.buddy-swatch-crimson { background: linear-gradient(135deg, #ef4444, #991b1b); }
+.buddy-swatch-amber { background: linear-gradient(135deg, #fbbf24, #b45309); }
+.buddy-swatch-midnight { background: linear-gradient(135deg, #334155, #090f1d); }
+
+.buddy-color-picker {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.buddy-color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.buddy-color-picker::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
 }
 
 .buddy-restore-pill {
@@ -2951,11 +3061,6 @@ body.arrange-mode .arrange-toolbar {
   .buddy-dock {
     right: 12px;
     bottom: 12px;
-  }
-  .buddy-stage-btn,
-  .buddy-stage-btn canvas {
-    width: 82px;
-    height: 82px;
   }
 }
 
