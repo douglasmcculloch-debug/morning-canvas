@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -204,26 +204,25 @@
       <button type="button" class="pill-btn-solid" id="arrangeDoneBtn">Done</button>
     </div>
 
-    <!-- Game-Day Weather & Travel Strip (Luca's Crossbar Rinks) -->
-    <section class="gameday-strip hidden" id="gameDayStrip" aria-label="Game-Day Weather and Travel">
-      <div class="gameday-head">
-        <div class="gameday-title-wrap">
-          <span class="gameday-badge">🏒 Luca's Rink Weather &amp; Travel</span>
-          <span class="gameday-sub" id="gameDaySummary">Checking upcoming Crossbar rinks…</span>
-        </div>
-        <div class="gameday-controls">
-          <div class="tab-pills" id="gameDayFilterTabs">
-            <button type="button" class="mini-pill active" data-gd-filter="all">All</button>
-            <button type="button" class="mini-pill" data-gd-filter="games">Games Only</button>
-          </div>
-          <button type="button" class="pill-action" id="gameDayToggleBtn" title="Collapse or expand rink strip">Hide</button>
-        </div>
-      </div>
-      <div class="gameday-cards" id="gameDayCards"></div>
-    </section>
-
     <!-- Main Modular Pill Zone Grid -->
     <main class="dashboard-grid" id="dashboardGrid">
+      <!-- ZONE: Luca's Rink Weather & Travel (Movable & Resizable Pill!) -->
+      <article class="zone-pill span-12" data-zone="gameday" data-category="daily" draggable="false" id="gameDayStrip">
+        <div class="zone-header">
+          <span class="zone-tag tag-peach">
+            <span class="zone-dot"></span>
+            🏒 Luca's Rink Weather &amp; Travel
+          </span>
+          <div class="header-right-pills">
+            <div class="tab-pills" id="gameDayFilterTabs">
+              <button type="button" class="mini-pill active" data-gd-filter="all">All</button>
+              <button type="button" class="mini-pill" data-gd-filter="games">Games Only</button>
+            </div>
+          </div>
+        </div>
+        <div class="gameday-sub" id="gameDaySummary">Checking upcoming Crossbar rinks…</div>
+        <div class="gameday-cards" id="gameDayCards"></div>
+      </article>
       <!-- ZONE: Local Weather -->
       <article class="zone-pill span-3" data-zone="weather" data-category="daily" draggable="false">
         <div class="zone-header">
@@ -701,6 +700,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
