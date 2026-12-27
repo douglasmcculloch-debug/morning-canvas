@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-mood="slate" data-card-style="colorblock">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morning Canvas — Cloud Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#18345c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body data-density="glance">
+  <!-- Soft ambient backdrop shapes -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-sage"></span>
+    <span class="orb orb-peach"></span>
+    <span class="orb orb-sky"></span>
+    <span class="orb orb-plum"></span>
+  </div>
+
+  <!-- Private Supabase Auth Screen -->
+  <section class="auth-screen" id="authScreen" aria-label="Sign in to Morning Canvas">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="icon.svg" alt="" class="auth-logo" />
+        <div>
+          <h1 class="auth-title">Morning Canvas</h1>
+          <p class="auth-sub">Private cloud dashboard · synced across PC, laptop &amp; phone</p>
+        </div>
+      </div>
+
+      <form class="auth-form" id="authForm" autocomplete="on">
+        <label class="auth-field">
+          <span>Email</span>
+          <input
+            type="email"
+            id="authEmail"
+            name="email"
+            placeholder="douglasmcculloch@gmail.com"
+            autocomplete="username"
+            required
+          />
+        </label>
+
+        <label class="auth-field">
+          <span>Password</span>
+          <div class="auth-input-wrap">
+            <input
+              type="password"
+              id="authPassword"
+              name="password"
+              placeholder="Your SubTracker password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="pw-eye-btn" id="authPwEye" aria-label="Show password" title="Show or hide password">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </label>
+
+        <div class="auth-msg hidden" id="authMsg" role="alert"></div>
+
+        <button type="submit" class="auth-submit-btn" id="authSubmitBtn">Sign In to Morning Canvas</button>
+      </form>
+
+      <p class="auth-note">
+        Uses your existing private SubTracker Supabase login so Calcium, Focus Top 3, Water, Habits, Calendar, and Renewals Due Soon stay securely synced in one place.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Dashboard App Shell (shown after sign-in) -->
+  <div class="app-shell hidden" id="appShell">
+    <!-- Top Floating Pill Header -->
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="greeting" id="greetingText">Good morning, Doug</h1>
+          <p class="date-line" id="dateLine">Loading date…</p>
+        </div>
+      </div>
+
+      <div class="clock-pill" aria-live="polite">
+        <span class="clock-time" id="clockTime">--:--</span>
+        <span class="clock-ampm" id="clockAmPm"></span>
+      </div>
+
+      <div class="controls-pill">
+        <button class="icon-pill-btn" id="refreshBtn" title="Refresh cloud data, renewals, and live weather now">
+          <span class="sync-dot" id="cloudSyncDot" aria-hidden="true"></span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span class="sync-label" id="syncLabel">Cloud synced</span>
+        </button>
+
+        <button class="icon-pill-btn arrange-active" id="densityToggleBtn" title="Switch between Quick-Glance side-by-side and Cozy spacious view">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="4" height="16" rx="1" />
+            <rect x="10" y="4" width="4" height="16" rx="1" />
+            <rect x="17" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <span>Glance</span>
+        </button>
+
+        <button class="icon-pill-btn" id="arrangeBtn" title="Drag and resize pill boxes directly">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+          </svg>
+          <span>Move</span>
+        </button>
+
+        <button class="icon-pill-btn" id="customizeBtn" title="Background mood, show/hide, and zone widths">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="2" />
+            <rect x="14" y="3" width="7" height="7" rx="2" />
+            <rect x="14" y="14" width="7" height="7" rx="2" />
+            <rect x="3" y="14" width="7" height="7" rx="2" />
+          </svg>
+          <span>Layout</span>
+        </button>
+
+        <button class="icon-pill-btn icon-only" id="themeBtn" title="Switch light / midnight theme" aria-label="Toggle theme">
+          <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
+        <div class="account-wrap">
+          <button class="icon-pill-btn icon-only" id="accountMenuBtn" title="Account & sync settings" aria-label="Account menu">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M20 21a8 8 0 0 0-16 0" />
+            </svg>
+          </button>
+          <div class="account-menu hidden" id="accountMenu">
+            <div class="account-email" id="accountEmailLabel">Signed in</div>
+            <button type="button" class="account-menu-btn" id="openChangePwBtn">Change Password</button>
+            <button type="button" class="account-menu-btn danger" id="signOutBtn">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Excite-Inspired Quick Search + Zone Filter Pill Bar -->
+    <section class="portal-strip" aria-label="Quick search and filters">
+      <form class="search-pill" id="quickSearchForm" autocomplete="off">
+        <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="text"
+          id="quickSearchInput"
+          placeholder="Search the web — a calm nod to My Excite…"
+          aria-label="Search the web"
+        />
+        <div class="engine-pills" role="group" aria-label="Search engine">
+          <button type="button" class="mini-pill active" data-engine="google">Web</button>
+          <button type="button" class="mini-pill" data-engine="news">News</button>
+          <button type="button" class="mini-pill" data-engine="maps">Maps</button>
+        </div>
+        <button type="submit" class="search-go-pill">Go</button>
+      </form>
+
+      <nav class="filter-pills" id="zoneFilterPills" aria-label="Filter dashboard zones">
+        <button class="filter-pill active" data-filter="all">All Zones</button>
+        <button class="filter-pill" data-filter="daily">Daily</button>
+        <button class="filter-pill" data-filter="wellness">Calcium &amp; Health</button>
+        <button class="filter-pill" data-filter="markets">Markets</button>
+        <button class="filter-pill" data-filter="focus">Focus</button>
+      </nav>
+    </section>
+
+    <!-- Quick Launchpad Pill Strip -->
+    <section class="launchpad-strip" id="launchpadStrip" aria-label="Favorite links">
+      <div class="launchpad-pills" id="launchpadPills"></div>
+      <button class="add-link-pill" id="addLinkBtn" title="Add a favorite link">+ Shortcut</button>
+    </section>
+
+    <!-- Helpful Banner shown only while Move/Arrange Mode is on -->
+    <div class="arrange-banner hidden" id="arrangeBanner" role="status">
+      <span>Drag any pill box onto another (or use <strong>← →</strong> and width pills <strong>⅛ / ¼ / ⅓ / ½ / ⅔ / Full</strong>) to arrange your page.</span>
+      <button type="button" class="pill-btn-solid" id="arrangeDoneBtn">Done</button>
+    </div>
+
+    <!-- Main Modular Pill Zone Grid -->
+    <main class="dashboard-grid" id="dashboardGrid">
+      <!-- ZONE: Local Weather -->
+      <article class="zone-pill span-3" data-zone="weather" data-category="daily" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-sky">
+            <span class="zone-dot"></span>
+            Local Weather
+          </span>
+          <button class="pill-action" id="weatherLocBtn" title="Change city">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span id="weatherCityLabel">Brewster, NY</span>
+          </button>
+        </div>
+
+        <form class="inline-editor hidden" id="weatherCityForm">
+          <input type="text" id="weatherCityInput" placeholder="City or ZIP (e.g., Brewster, NY)" />
+          <button type="submit" class="pill-btn-solid">Set</button>
+          <button type="button" class="pill-btn-ghost" id="weatherGpsBtn" title="Use my current location">GPS</button>
+        </form>
+
+        <div class="weather-hero">
+          <div class="weather-temp-wrap">
+            <div class="weather-icon-badge" id="weatherIcon" aria-hidden="true">☁️</div>
+            <div>
+              <div class="weather-temp" id="weatherTemp">34°</div>
+              <div class="weather-cond" id="weatherCond">Clear &amp; crisp</div>
+            </div>
+          </div>
+          <div class="weather-hilo-pill" id="weatherHiLo">H 43° · L 26°</div>
+        </div>
+
+        <div class="weather-stats">
+          <div class="stat-chip">
+            <span class="stat-label">Feels</span>
+            <span class="stat-val" id="weatherFeels">28°</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Wind</span>
+            <span class="stat-val" id="weatherWind">6 mph</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Humidity</span>
+            <span class="stat-val" id="weatherHumidity">58%</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Rain</span>
+            <span class="stat-val" id="weatherPrecip">10%</span>
+          </div>
+        </div>
+
+        <div class="forecast-strip" id="forecastStrip"></div>
+        <p class="zone-footnote" id="weatherUpdated">Live feed via Open-Meteo</p>
+      </article>
+
+      <!-- ZONE: Calendar at a Glance -->
+      <article class="zone-pill span-3" data-zone="calendar" data-category="daily" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-sky">
+            <span class="zone-dot"></span>
+            Calendar at a Glance
+          </span>
+          <a class="pill-action" href="https://calendar.google.com" target="_blank" rel="noopener">Open →</a>
+        </div>
+
+        <div class="cal-summary-pill" id="calSummaryPill">
+          Loading upcoming schedule…
+        </div>
+
+        <div class="cal-filter-row hidden" id="calendarFilterBar"></div>
+
+        <ul class="cal-list" id="calendarList"></ul>
+        <p class="zone-footnote" id="calendarUpdated">Synced from Google Calendar</p>
+      </article>
+
+      <!-- ZONE: Renewals Due Soon (Live from SubTracker Supabase) -->
+      <article class="zone-pill span-3" data-zone="renewals" data-category="daily" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-amber">
+            <span class="zone-dot"></span>
+            Renewals Due Soon
+          </span>
+          <a class="pill-action" href="https://douglasmcculloch-debug.github.io/subtracker/" target="_blank" rel="noopener">SubTracker →</a>
+        </div>
+
+        <div class="renewals-summary-pill" id="renewalsSummaryPill">
+          <span>Loading live renewals…</span>
+          <span class="renewals-total-amt" id="renewalsTotalAmt"></span>
+        </div>
+
+        <div class="tab-pills" id="renewalsWindowTabs">
+          <button class="mini-pill active" data-ren-window="30">Next 30d</button>
+          <button class="mini-pill" data-ren-window="60">Next 60d</button>
+          <button class="mini-pill" data-ren-window="all">All Active</button>
+        </div>
+
+        <ul class="renewals-list" id="renewalsList"></ul>
+        <p class="zone-footnote" id="renewalsUpdated">Live from SubTracker cloud</p>
+      </article>
+
+      <!-- ZONE: Calcium Tracker (1,200 mg) -->
+      <article class="zone-pill span-3 tall-zone" data-zone="calcium" data-category="wellness" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-sage">
+            <span class="zone-dot"></span>
+            Calcium · 1,200 mg
+          </span>
+          <button class="pill-action" id="resetCalciumBtn" title="Reset today's checklist">Reset Day</button>
+        </div>
+
+        <div class="calcium-hero">
+          <div class="ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-track" cx="60" cy="60" r="50" />
+              <circle class="ring-fill ring-sage" id="calciumRing" cx="60" cy="60" r="50" />
+            </svg>
+            <div class="ring-center">
+              <span class="ring-value" id="calciumTotal">0</span>
+              <span class="ring-unit">of 1,200 mg</span>
+            </div>
+          </div>
+
+          <div class="calcium-meta">
+            <div class="calcium-status-pill" id="calciumStatusPill">1,200 mg to go</div>
+            <p class="calcium-tip" id="calciumTip">Pair calcium with Vitamin D or a short walk in daylight for better absorption.</p>
+            <div class="mini-history" id="calciumHistory" title="Last 7 days"></div>
+          </div>
+        </div>
+
+        <div class="tab-pills" id="calciumTabs">
+          <button class="mini-pill active" data-cal-tab="all">All</button>
+          <button class="mini-pill" data-cal-tab="dairy">Dairy</button>
+          <button class="mini-pill" data-cal-tab="plant">Plant</button>
+          <button class="mini-pill" data-cal-tab="supplement">Boost</button>
+        </div>
+
+        <ul class="calcium-list" id="calciumList"></ul>
+
+        <form class="quick-add-pill" id="addCalciumForm" autocomplete="off">
+          <input type="text" id="customCalName" placeholder="Add food (e.g. Latte)" required />
+          <input type="number" id="customCalMg" placeholder="mg" min="5" max="2000" required />
+          <button type="submit" class="pill-btn-solid">+ Add</button>
+        </form>
+      </article>
+
+      <!-- ZONE: Daily Emails -->
+      <article class="zone-pill span-3" data-zone="emails" data-category="daily" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-peach">
+            <span class="zone-dot"></span>
+            Daily Emails
+          </span>
+          <div class="header-right-pills">
+            <div class="tab-pills" id="emailTabs">
+              <button class="mini-pill active" data-email-tab="all">All</button>
+              <button class="mini-pill" data-email-tab="action">Action</button>
+              <button class="mini-pill" data-email-tab="family">Family</button>
+            </div>
+            <a class="pill-action" href="https://mail.google.com" target="_blank" rel="noopener">Inbox →</a>
+          </div>
+        </div>
+
+        <ul class="email-list" id="emailList"></ul>
+        <p class="zone-footnote" id="emailsUpdated">Synced from Gmail</p>
+      </article>
+
+      <!-- ZONE: Focus Studio -->
+      <article class="zone-pill span-3" data-zone="focus" data-category="focus" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-plum">
+            <span class="zone-dot"></span>
+            Focus Studio
+          </span>
+          <div class="tab-pills" id="focusModeTabs">
+            <button class="mini-pill active" data-focus-mode="top3">Top 3</button>
+            <button class="mini-pill" data-focus-mode="timer">Timer</button>
+            <button class="mini-pill" data-focus-mode="dump">Parking Lot</button>
+          </div>
+        </div>
+
+        <div class="intention-pill">
+          <span class="intention-label">Today's anchor</span>
+          <input
+            type="text"
+            id="dailyIntentionInput"
+            placeholder="One sentence: what would make today feel peaceful &amp; complete?"
+          />
+        </div>
+
+        <div class="focus-panel" id="focusPanelTop3">
+          <p class="focus-helper">Keep it gentle — just 3 meaningful things today. Star your #1 must-do.</p>
+          <ul class="top3-list" id="top3List"></ul>
+        </div>
+
+        <div class="focus-panel hidden" id="focusPanelTimer">
+          <div class="timer-layout">
+            <div class="timer-ring-wrap">
+              <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="50" />
+                <circle class="ring-fill ring-plum" id="timerRing" cx="60" cy="60" r="50" />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-value timer-digits" id="timerDisplay">25:00</span>
+                <span class="ring-unit" id="timerPhaseLabel">Focus</span>
+              </div>
+            </div>
+
+            <div class="timer-controls-col">
+              <div class="preset-pills" id="timerPresets">
+                <button class="mini-pill active" data-minutes="25" data-phase="Focus">25m</button>
+                <button class="mini-pill" data-minutes="45" data-phase="Deep Work">45m</button>
+                <button class="mini-pill" data-minutes="5" data-phase="Short Break">5m</button>
+                <button class="mini-pill" data-minutes="15" data-phase="Reset">15m</button>
+              </div>
+              <div class="timer-btn-row">
+                <button class="pill-btn-solid plum-btn" id="timerStartBtn">Start</button>
+                <button class="pill-btn-ghost" id="timerResetBtn">Reset</button>
+              </div>
+              <div class="sound-pills" aria-label="Ambient sound">
+                <span class="sound-label">Sound:</span>
+                <button class="mini-pill active" data-sound="off">Off</button>
+                <button class="mini-pill" data-sound="brown">Soft hum</button>
+                <button class="mini-pill" data-sound="rain">Light rain</button>
+              </div>
+              <p class="focus-helper" id="sessionsLabel">0 focus sessions completed today</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="focus-panel hidden" id="focusPanelDump">
+          <p class="focus-helper">Park wandering thoughts here so they stop tugging at your attention. Send any item to Top 3 later.</p>
+          <form class="quick-add-pill" id="parkingForm" autocomplete="off">
+            <input type="text" id="parkingInput" placeholder="Park a quick thought or errand…" required />
+            <button type="submit" class="pill-btn-solid plum-btn">Park it</button>
+          </form>
+          <ul class="parking-list" id="parkingList"></ul>
+        </div>
+      </article>
+
+      <!-- ZONE: Market Pulse -->
+      <article class="zone-pill span-3" data-zone="markets" data-category="markets" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-sage">
+            <span class="zone-dot"></span>
+            Market Pulse
+          </span>
+          <span class="pill-action static-pill" id="marketSessionBadge">US Markets · Snapshot</span>
+        </div>
+
+        <div class="market-tickers" id="marketTickers"></div>
+
+        <div class="movers-wrap">
+          <h3 class="subhead">What's moving the market</h3>
+          <ul class="movers-list" id="marketMovers"></ul>
+        </div>
+        <p class="zone-footnote" id="marketUpdated">Plain-English summary without the noise</p>
+      </article>
+
+      <!-- ZONE: Daily Rhythm -->
+      <article class="zone-pill span-3" data-zone="wellness" data-category="wellness" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-peach">
+            <span class="zone-dot"></span>
+            Daily Rhythm
+          </span>
+          <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
+        </div>
+
+        <div class="hydration-box">
+          <span class="subhead-inline">Hydration</span>
+          <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
+        </div>
+
+        <div class="habits-box">
+          <span class="subhead-inline">Gentle Check-ins</span>
+          <ul class="habits-list" id="habitsList"></ul>
+        </div>
+
+        <div class="quote-pill" id="dailyQuoteBox">
+          <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
+          <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
+        </div>
+      </article>
+    </main>
+
+    <!-- Soft Footer -->
+    <footer class="footer-pill">
+      <span id="lastSyncDetail">Last updated: loading…</span>
+      <span class="sep">·</span>
+      <span id="cloudFooterStatus">Private Supabase Cloud Sync active</span>
+      <span class="sep">·</span>
+      <span id="autoCountdown">Next auto-check in 5:00</span>
+    </footer>
+  </div>
+
+  <!-- Customize / Reorder Drawer Modal -->
+  <div class="drawer-backdrop hidden" id="customizeBackdrop">
+    <aside class="customize-drawer" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
+      <div class="drawer-header">
+        <div>
+          <h2 id="customizeTitle">Personalize your Morning Canvas layout</h2>
+          <p class="drawer-sub">Pick a bright backdrop mood, resize widths, reorder, or show/hide zones.</p>
+        </div>
+        <button class="pill-btn-ghost" id="closeCustomizeBtn">Done</button>
+      </div>
+
+      <div class="mood-row">
+        <span class="subhead-inline" style="margin:0;">Layout Preset</span>
+        <div class="mood-pills">
+          <button type="button" class="mood-swatch-btn active" data-preset-btn="glance">Glance (4 + 4)</button>
+          <button type="button" class="mood-swatch-btn" data-preset-btn="threeCol">3-Column</button>
+          <button type="button" class="mood-swatch-btn" data-preset-btn="cozy">Cozy</button>
+        </div>
+      </div>
+
+      <div class="mood-row">
+        <span class="subhead-inline" style="margin:0;">Pill Box Color</span>
+        <div class="mood-pills">
+          <button type="button" class="mood-swatch-btn card-style-btn active" data-card-style-btn="colorblock">
+            <span class="swatch-dot swatch-colorblock"></span>Color-Block
+          </button>
+          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="tinted">
+            <span class="swatch-dot swatch-tinted"></span>Bold Tinted
+          </button>
+          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="graphite">
+            <span class="swatch-dot swatch-graphite"></span>Graphite
+          </button>
+          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="white">
+            <span class="swatch-dot swatch-white"></span>Crisp White
+          </button>
+          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="steel">
+            <span class="swatch-dot swatch-steel"></span>Cool Steel
+          </button>
+        </div>
+      </div>
+
+      <div class="mood-row">
+        <span class="subhead-inline" style="margin:0;">Background Mood</span>
+        <div class="mood-pills">
+          <button type="button" class="mood-swatch-btn active" data-mood-btn="slate">
+            <span class="swatch-dot swatch-slate"></span>Crisp Studio
+          </button>
+          <button type="button" class="mood-swatch-btn" data-mood-btn="ocean">
+            <span class="swatch-dot swatch-ocean"></span>Deep Horizon
+          </button>
+          <button type="button" class="mood-swatch-btn" data-mood-btn="stone">
+            <span class="swatch-dot swatch-stone"></span>Tailored Stone
+          </button>
+          <button type="button" class="mood-swatch-btn" data-mood-btn="dark">
+            <span class="swatch-dot swatch-dark"></span>Midnight
+          </button>
+        </div>
+      </div>
+
+      <ul class="layout-list" id="layoutControlList"></ul>
+
+      <div class="drawer-footer">
+        <button class="pill-btn-ghost" id="resetLayoutBtn">Reset default layout</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Add Shortcut Modal -->
+  <div class="drawer-backdrop hidden" id="linkModalBackdrop">
+    <aside class="customize-drawer compact-modal" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+      <div class="drawer-header">
+        <h2 id="linkModalTitle">Add a favorite shortcut</h2>
+        <button class="pill-btn-ghost" id="closeLinkModalBtn">Close</button>
+      </div>
+      <form id="addLinkForm" class="modal-form">
+        <label>
+          <span>Label</span>
+          <input type="text" id="linkLabelInput" placeholder="e.g. Vanguard" required />
+        </label>
+        <label>
+          <span>URL</span>
+          <input type="url" id="linkUrlInput" placeholder="https://…" required />
+        </label>
+        <button type="submit" class="pill-btn-solid">Save shortcut</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Change Password Modal (in-app, zero email rate limits) -->
+  <div class="drawer-backdrop hidden" id="changePwBackdrop">
+    <aside class="customize-drawer compact-modal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
+      <div class="drawer-header">
+        <h2 id="changePwTitle">Change Password</h2>
+        <button class="pill-btn-ghost" id="closeChangePwBtn">Close</button>
+      </div>
+      <form id="changePwForm" class="modal-form">
+        <label>
+          <span>New Password (min 6 characters)</span>
+          <div class="auth-input-wrap">
+            <input type="password" id="newPwInput" minlength="6" required />
+            <button type="button" class="pw-eye-btn" id="newPwEye" aria-label="Show new password">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </label>
+        <div class="auth-msg hidden" id="changePwMsg"></div>
+        <button type="submit" class="pill-btn-solid">Update Password</button>
+      </form>
+    </aside>
+  </div>
+
+  <div class="toast-pill hidden" id="toastPill" role="status" aria-live="polite"></div>
+
+  <!-- Floating Animated Antigravity Buddy -->
+  <div class="buddy-dock hidden" id="floatingBuddyDock" aria-label="Antigravity Buddy">
+    <div class="buddy-popover hidden" id="buddyPopover" role="dialog" aria-label="Antigravity Buddy">
+      <div class="buddy-pop-head">
+        <span class="buddy-pop-title">
+          <span class="buddy-status-dot" id="buddyStatusDot"></span>
+          Antigravity Buddy
+        </span>
+        <div class="buddy-head-btns">
+          <button type="button" class="buddy-tiny-btn" id="buddySoundBtn">Sound: On</button>
+          <button type="button" class="buddy-tiny-btn" id="buddyCloseBtn" aria-label="Close bubble">×</button>
+        </div>
+      </div>
+      <p class="buddy-speech" id="buddySpeech">Hey Doug! Tap me for a live Morning Canvas briefing, or drag me anywhere on screen.</p>
+      <div class="buddy-actions">
+        <button type="button" class="buddy-chip" data-buddy-action="brief">Brief Me</button>
+        <button type="button" class="buddy-chip" data-buddy-action="celebrate">Celebrate</button>
+        <button type="button" class="buddy-chip" data-buddy-action="wave">Wave</button>
+        <button type="button" class="buddy-chip" data-buddy-action="sleepy">Sleep</button>
+        <button type="button" class="buddy-chip" data-buddy-action="tuck">Tuck Away</button>
+      </div>
+    </div>
+    <button type="button" class="buddy-stage-btn" id="buddyStageBtn" title="Click for a live briefing · Double-click to celebrate · Drag to move" aria-label="Interact with Antigravity Buddy">
+      <canvas id="buddyCanvas"></canvas>
+    </button>
+    <button type="button" class="buddy-restore-pill hidden" id="buddyRestoreBtn" title="Bring back Antigravity Buddy">
+      <span class="buddy-status-dot"></span>
+      <span>Buddy</span>
+    </button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
