@@ -154,6 +154,7 @@
     gameDayFilter: "all",
     gameDayCollapsed: false,
     punchFilter: "open",
+    buddy: { size: "m", shell: "auto", customColor: "#2563eb" },
     calTab: "all",
     focusMode: "top3",
     weatherLoc: null,
@@ -298,6 +299,7 @@
       gameDayFilter: st.gameDayFilter || "all",
       gameDayCollapsed: Boolean(st.gameDayCollapsed),
       punchFilter: st.punchFilter || "open",
+      buddy: st.buddy || { size: "m", shell: "auto", customColor: "#2563eb" },
       calTab: st.calTab,
       focusMode: st.focusMode,
       weatherLoc: st.weatherLoc,
@@ -2416,6 +2418,7 @@
     updateTimerUI();
     renderMarkets();
     renderWellness();
+    if (typeof window.__syncMorningBuddy === "function") window.__syncMorningBuddy();
     updateSyncFooter();
     if (dataRef.weatherFallback) {
       const locName = (state.weatherLoc && state.weatherLoc.name) || (dataRef.location && dataRef.location.name) || "Brewster, NY";
@@ -2859,22 +2862,63 @@
 
     const BUDDY_KEY = "morningCanvas.buddy.v1";
     const ctx = canvas.getContext("2d");
+    const sizeBtns = Array.from(document.querySelectorAll("[data-buddy-size]"));
+    const shellBtns = Array.from(document.querySelectorAll("[data-buddy-shell]"));
+    const customColorInput = document.getElementById("buddyCustomColor");
 
-    let buddyPrefs = { sound: true, minimized: false, mood: "wave", left: null, top: null };
+    const BUDDY_SIZES = { s: 68, m: 96, l: 128, xl: 160 };
+    const SHELL_PRESETS = {
+      pearl: { top: "#ffffff", bottom: "#d7e3f0", rim: "#b4c5d8" },
+      cobalt: { top: "#3b82f6", bottom: "#1e3a8a", rim: "#93c5fd" },
+      emerald: { top: "#34d399", bottom: "#065f46", rim: "#6ee7b7" },
+      crimson: { top: "#ef4444", bottom: "#7f1d1d", rim: "#fca5a5" },
+      amber: { top: "#fbbf24", bottom: "#92400e", rim: "#fde68a" },
+      midnight: { top: "#334155", bottom: "#090f1d", rim: "#64748b" }
+    };
+
+    function shadeHex(hex, factor) {
+      const m = String(hex || "").replace("#", "");
+      if (m.length !== 6) return "#1e293b";
+      const r = Math.max(0, Math.min(255, Math.round(parseInt(m.slice(0, 2), 16) * factor)));
+      const g = Math.max(0, Math.min(255, Math.round(parseInt(m.slice(2, 4), 16) * factor)));
+      const b = Math.max(0, Math.min(255, Math.round(parseInt(m.slice(4, 6), 16) * factor)));
+      return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+    }
+
+    function tintHex(hex, mix = 0.45) {
+      const m = String(hex || "").replace("#", "");
+      if (m.length !== 6) return "#94a3b8";
+      const r = Math.min(255, Math.round(parseInt(m.slice(0, 2), 16) * (1 - mix) + 255 * mix));
+      const g = Math.min(255, Math.round(parseInt(m.slice(2, 4), 16) * (1 - mix) + 255 * mix));
+      const b = Math.min(255, Math.round(parseInt(m.slice(4, 6), 16) * (1 - mix) + 255 * mix));
+      return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+    }
+
+    let buddyPrefs = { sound: true, minimized: false, mood: "wave", left: null, top: null, size: "m", shell: "auto", customColor: "#2563eb" };
     try {
       const saved = JSON.parse(localStorage.getItem(BUDDY_KEY) || "null");
       if (saved && typeof saved === "object") buddyPrefs = { ...buddyPrefs, ...saved };
     } catch (_) {}
+    if (state.buddy && typeof state.buddy === "object") {
+      buddyPrefs.size = state.buddy.size || buddyPrefs.size;
+      buddyPrefs.shell = state.buddy.shell || buddyPrefs.shell;
+      buddyPrefs.customColor = state.buddy.customColor || buddyPrefs.customColor;
+    }
 
-    function saveBuddyPrefs() {
+    function saveBuddyPrefs(syncCloud = false) {
       try { localStorage.setItem(BUDDY_KEY, JSON.stringify(buddyPrefs)); } catch (_) {}
+      if (syncCloud) {
+        state.buddy = { size: buddyPrefs.size, shell: buddyPrefs.shell, customColor: buddyPrefs.customColor };
+        saveState();
+      }
     }
 
     // Apply saved custom screen position if dragged previously
     function applySavedPos() {
+      const px = BUDDY_SIZES[buddyPrefs.size] || 96;
       if (typeof buddyPrefs.left === "number" && typeof buddyPrefs.top === "number") {
-        const maxLeft = Math.max(8, window.innerWidth - 104);
-        const maxTop = Math.max(8, window.innerHeight - 104);
+        const maxLeft = Math.max(8, window.innerWidth - px - 8);
+        const maxTop = Math.max(8, window.innerHeight - px - 8);
         dock.style.left = Math.min(Math.max(8, buddyPrefs.left), maxLeft) + "px";
         dock.style.top = Math.min(Math.max(8, buddyPrefs.top), maxTop) + "px";
         dock.style.right = "auto";
@@ -2897,8 +2941,30 @@
     }
     applyMinimized();
 
-    // Theme palette synced with Morning Canvas CSS tokens
+    // Theme palette synced with Morning Canvas CSS tokens + shell customization
     const pal = {};
+    function applyShellColors() {
+      const sh = buddyPrefs.shell || "auto";
+      if (sh === "custom" && buddyPrefs.customColor) {
+        pal.shellTop = buddyPrefs.customColor;
+        pal.shellBottom = shadeHex(buddyPrefs.customColor, 0.56);
+        pal.shellRim = tintHex(buddyPrefs.customColor, 0.42);
+      } else if (SHELL_PRESETS[sh]) {
+        pal.shellTop = SHELL_PRESETS[sh].top;
+        pal.shellBottom = SHELL_PRESETS[sh].bottom;
+        pal.shellRim = SHELL_PRESETS[sh].rim;
+      } else {
+        pal.shellTop = pal.isDark ? "#223043" : "#ffffff";
+        pal.shellBottom = pal.isDark ? "#131c29" : "#dce6f2";
+        pal.shellRim = pal.isDark ? "#3b4d66" : "#b8c7d9";
+      }
+      shellBtns.forEach((b) => b.classList.toggle("active", b.dataset.buddyShell === sh));
+      if (customColorInput && buddyPrefs.customColor) {
+        customColorInput.value = buddyPrefs.customColor;
+        customColorInput.style.boxShadow = sh === "custom" ? "0 0 0 2px var(--surface-solid), 0 0 0 4px var(--sky)" : "";
+      }
+    }
+
     function syncBuddyPalette() {
       const s = getComputedStyle(document.documentElement);
       const get = (k, fb) => s.getPropertyValue(k).trim() || fb;
@@ -2911,9 +2977,7 @@
       pal.peach = get("--peach", isDark ? "#fb923c" : "#c25115");
       pal.muted = get("--text-muted", "#64748b");
       pal.visor = isDark ? "#070c16" : "#0f172a";
-      pal.shellTop = isDark ? "#223043" : "#ffffff";
-      pal.shellBottom = isDark ? "#131c29" : "#dce6f2";
-      pal.shellRim = isDark ? "#3b4d66" : "#b8c7d9";
+      applyShellColors();
     }
     syncBuddyPalette();
     new MutationObserver(syncBuddyPalette).observe(document.documentElement, {
@@ -3020,16 +3084,77 @@
 
     // Canvas animation state
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let size = 96;
-    function resizeCanvas() {
-      const rect = stageBtn.getBoundingClientRect();
-      size = Math.max(72, Math.round(rect.width || 96));
+    let size = BUDDY_SIZES[buddyPrefs.size] || 96;
+    function applyBuddySize(szKey, bounce = false) {
+      const key = BUDDY_SIZES[szKey] ? szKey : "m";
+      buddyPrefs.size = key;
+      const px = BUDDY_SIZES[key];
+      stageBtn.style.setProperty("--buddy-size", px + "px");
+      size = px;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(size * dpr);
       canvas.height = Math.round(size * dpr);
+      sizeBtns.forEach((b) => b.classList.toggle("active", b.dataset.buddySize === key));
+      applySavedPos();
+      if (bounce) {
+        bot.vScaleX += 0.24;
+        bot.vScaleY -= 0.2;
+        spawnParticles(10, [pal.sky, pal.sage, pal.amber], 0.9);
+        chime([[523.25, 0, 0.07], [659.25, 0.05, 0.1]], "triangle", 0.04);
+      }
     }
-    resizeCanvas();
+    function resizeCanvas() {
+      applyBuddySize(buddyPrefs.size, false);
+    }
     window.addEventListener("resize", resizeCanvas);
+
+    sizeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyBuddySize(btn.dataset.buddySize, true);
+        saveBuddyPrefs(true);
+      });
+    });
+
+    shellBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buddyPrefs.shell = btn.dataset.buddyShell;
+        applyShellColors();
+        saveBuddyPrefs(true);
+        bot.vScaleX += 0.2;
+        bot.vScaleY -= 0.18;
+        spawnParticles(12, [pal.shellTop, pal.sky, pal.amber], 0.95);
+        chime([[587.33, 0, 0.07], [783.99, 0.05, 0.11]], "sine", 0.04);
+      });
+    });
+
+    if (customColorInput) {
+      customColorInput.addEventListener("input", () => {
+        buddyPrefs.shell = "custom";
+        buddyPrefs.customColor = customColorInput.value;
+        applyShellColors();
+      });
+      customColorInput.addEventListener("change", () => {
+        buddyPrefs.shell = "custom";
+        buddyPrefs.customColor = customColorInput.value;
+        applyShellColors();
+        saveBuddyPrefs(true);
+        bot.vScaleX += 0.2;
+        bot.vScaleY -= 0.18;
+        spawnParticles(12, [pal.shellTop, pal.sky], 0.95);
+      });
+    }
+
+    // Expose live refresh hook so cloud sync updates buddy appearance across devices
+    window.__syncMorningBuddy = () => {
+      if (state.buddy && typeof state.buddy === "object") {
+        if (state.buddy.size) buddyPrefs.size = state.buddy.size;
+        if (state.buddy.shell) buddyPrefs.shell = state.buddy.shell;
+        if (state.buddy.customColor) buddyPrefs.customColor = state.buddy.customColor;
+        applyBuddySize(buddyPrefs.size, false);
+        applyShellColors();
+      }
+    };
+    applyBuddySize(buddyPrefs.size, false);
 
     const mouse = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, active: false };
     window.addEventListener("pointermove", (e) => {
