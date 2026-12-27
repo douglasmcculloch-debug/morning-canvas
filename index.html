@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -689,6 +689,30 @@
         <button type="button" class="buddy-chip" data-buddy-action="sleepy">Sleep</button>
         <button type="button" class="buddy-chip" data-buddy-action="tuck">Tuck Away</button>
       </div>
+      <div class="buddy-custom-block">
+        <div class="buddy-custom-row">
+          <span class="buddy-custom-label">Size</span>
+          <div class="buddy-size-pills" id="buddySizePills">
+            <button type="button" class="buddy-size-btn" data-buddy-size="s">S</button>
+            <button type="button" class="buddy-size-btn active" data-buddy-size="m">M</button>
+            <button type="button" class="buddy-size-btn" data-buddy-size="l">L</button>
+            <button type="button" class="buddy-size-btn" data-buddy-size="xl">XL</button>
+          </div>
+        </div>
+        <div class="buddy-custom-row">
+          <span class="buddy-custom-label">Shell</span>
+          <div class="buddy-swatches" id="buddyShellSwatches">
+            <button type="button" class="buddy-swatch buddy-swatch-auto active" data-buddy-shell="auto" title="Auto (match theme)"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-pearl" data-buddy-shell="pearl" title="Pearl White"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-cobalt" data-buddy-shell="cobalt" title="Cobalt Blue"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-emerald" data-buddy-shell="emerald" title="Emerald Green"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-crimson" data-buddy-shell="crimson" title="Hockey Crimson"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-amber" data-buddy-shell="amber" title="Warm Gold"></button>
+            <button type="button" class="buddy-swatch buddy-swatch-midnight" data-buddy-shell="midnight" title="Midnight Slate"></button>
+            <input type="color" class="buddy-color-picker" id="buddyCustomColor" value="#2563eb" title="Pick any custom shell color" aria-label="Custom shell color" />
+          </div>
+        </div>
+      </div>
     </div>
     <button type="button" class="buddy-stage-btn" id="buddyStageBtn" title="Click for a live briefing · Double-click to celebrate · Drag to move" aria-label="Interact with Antigravity Buddy">
       <canvas id="buddyCanvas"></canvas>
@@ -700,6 +724,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
