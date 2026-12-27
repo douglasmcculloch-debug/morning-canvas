@@ -141,6 +141,8 @@
     emailTab: "all",
     calendarFilter: "all",
     renewalsWindow: "30",
+    gameDayFilter: "all",
+    gameDayCollapsed: false,
     calTab: "all",
     focusMode: "top3",
     weatherLoc: null,
@@ -264,6 +266,8 @@
       emailTab: st.emailTab,
       calendarFilter: st.calendarFilter,
       renewalsWindow: st.renewalsWindow || "30",
+      gameDayFilter: st.gameDayFilter || "all",
+      gameDayCollapsed: Boolean(st.gameDayCollapsed),
       calTab: st.calTab,
       focusMode: st.focusMode,
       weatherLoc: st.weatherLoc,
@@ -1450,6 +1454,319 @@
     document.getElementById("dailyQuoteAuthor").textContent = `— ${QUOTES[dayIdx].author}`;
   }
 
+  /* ---------------- Game-Day Weather & Travel Strip (Luca Crossbar Rinks) ---------------- */
+  const KNOWN_RINKS = [
+    {
+      key: "sheffield",
+      match: /berkshire|sheffield|undermountain|01257/i,
+      short: "Berkshire School · Sheffield, MA",
+      lat: 42.1045,
+      lon: -73.3854,
+      driveMin: 72,
+      miles: 55
+    },
+    {
+      key: "pawling",
+      match: /pawling|pawlin|tirrell|trinity|12564/i,
+      short: "Tirrell / Trinity-Pawling · Pawling, NY",
+      lat: 41.5726,
+      lon: -73.6001,
+      driveMin: 22,
+      miles: 15
+    },
+    {
+      key: "bridgeport",
+      match: /wonderland|bridgeport|glenwood|06610/i,
+      short: "Wonderland of Ice · Bridgeport, CT",
+      lat: 41.2016,
+      lon: -73.1782,
+      driveMin: 55,
+      miles: 42
+    },
+    {
+      key: "brewster",
+      match: /brewster|fields\s*ln|ice\s*pond|10509/i,
+      short: "Brewster Ice Arena · Brewster, NY",
+      lat: 41.4143,
+      lon: -73.6194,
+      driveMin: 8,
+      miles: 3
+    }
+  ];
+
+  const rinkWeatherCache = new Map(); // key -> { ts, data }
+  const dynamicRinkGeoCache = new Map(); // rawLoc -> rinkInfo
+
+  function isCrossbarEvent(ev) {
+    if (!ev) return false;
+    const cid = String(ev.calendarId || "").toLowerCase();
+    const cname = String(ev.calendarName || "").toLowerCase();
+    return cid.includes("crossbar") || cname.includes("crossbar") || cname.includes("luca");
+  }
+
+  function isHockeyGame(ev) {
+    const t = String((ev && ev.title) || "").toLowerCase();
+    if (t.includes("practice") || t.includes("skills") || t.includes("clinic")) return false;
+    return /\b(vs\.?|@|game|tournament|scrimmage|playoff)\b/i.test(t);
+  }
+
+  function resolveKnownRink(locationStr) {
+    const raw = String(locationStr || "").trim();
+    if (!raw) return null;
+    for (const r of KNOWN_RINKS) {
+      if (r.match.test(raw)) return { ...r, raw };
+    }
+    if (dynamicRinkGeoCache.has(raw)) return dynamicRinkGeoCache.get(raw);
+    return null;
+  }
+
+  function haversineMiles(lat1, lon1, lat2, lon2) {
+    const R = 3958.8;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  async function resolveRinkAsync(locationStr) {
+    const known = resolveKnownRink(locationStr);
+    if (known) return known;
+    const raw = String(locationStr || "").trim();
+    if (!raw) return null;
+    const cityMatch = raw.match(/([A-Za-z][A-Za-z\s.'-]{2,24})\s+(NY|CT|MA|NJ|VT|NH|PA)\b/i);
+    const query = cityMatch ? `${cityMatch[1].trim()}, ${cityMatch[2].toUpperCase()}` : raw;
+    try {
+      const res = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`
+      );
+      const json = await res.json();
+      if (json && json.results && json.results[0]) {
+        const g = json.results[0];
+        const home = state.weatherLoc || dataRef.location || { lat: 41.3973, lon: -73.6171 };
+        const roadMiles = Math.max(2, Math.round(haversineMiles(home.lat, home.lon, g.latitude, g.longitude) * 1.28));
+        const driveMin = Math.max(8, Math.round((roadMiles / 44) * 60));
+        const info = {
+          key: `dyn_${g.latitude.toFixed(2)}_${g.longitude.toFixed(2)}`,
+          short: g.admin1 ? `${g.name}, ${g.admin1}` : g.name,
+          lat: g.latitude,
+          lon: g.longitude,
+          driveMin,
+          miles: roadMiles,
+          raw
+        };
+        dynamicRinkGeoCache.set(raw, info);
+        return info;
+      }
+    } catch (_) {}
+    return { key: "unknown", short: raw, lat: null, lon: null, driveMin: 30, miles: null, raw };
+  }
+
+  async function fetchRinkForecast(rink) {
+    if (!rink || rink.lat == null || rink.lon == null) return null;
+    const cached = rinkWeatherCache.get(rink.key);
+    if (cached && Date.now() - cached.ts < 20 * 60 * 1000) return cached.data;
+    try {
+      const url =
+        `https://api.open-meteo.com/v1/forecast?latitude=${rink.lat}&longitude=${rink.lon}` +
+        `&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+        `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York&forecast_days=14`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      rinkWeatherCache.set(rink.key, { ts: Date.now(), data });
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  function matchEventWeather(ev, wxData) {
+    if (!wxData || !ev || !ev.start) return null;
+    const startDt = new Date(ev.start);
+    if (Number.isNaN(startDt.getTime())) return null;
+    const y = startDt.getFullYear();
+    const m = String(startDt.getMonth() + 1).padStart(2, "0");
+    const d = String(startDt.getDate()).padStart(2, "0");
+    const hh = String(startDt.getHours()).padStart(2, "0");
+    const datePrefix = `${y}-${m}-${d}`;
+    const hourKey = `${datePrefix}T${hh}:00`;
+
+    if (wxData.hourly && Array.isArray(wxData.hourly.time)) {
+      const idx = wxData.hourly.time.indexOf(hourKey);
+      if (idx !== -1) {
+        const code = wxData.hourly.weather_code[idx];
+        const temp = Math.round(wxData.hourly.temperature_2m[idx]);
+        const feels = Math.round(wxData.hourly.apparent_temperature[idx]);
+        const precip = Math.round(wxData.hourly.precipitation_probability[idx] ?? 0);
+        const wind = Math.round(wxData.hourly.wind_speed_10m[idx] ?? 0);
+        const isDay = startDt.getHours() >= 6 && startDt.getHours() < 18 ? 1 : 0;
+        const info = wmoToInfo(code, isDay);
+        return { temp, feels, precip, wind, code, icon: info.icon, label: info.label };
+      }
+    }
+
+    if (wxData.daily && Array.isArray(wxData.daily.time)) {
+      const dIdx = wxData.daily.time.indexOf(datePrefix);
+      if (dIdx !== -1) {
+        const code = wxData.daily.weather_code[dIdx];
+        const hi = Math.round(wxData.daily.temperature_2m_max[dIdx]);
+        const lo = Math.round(wxData.daily.temperature_2m_min[dIdx]);
+        const precip = Math.round(wxData.daily.precipitation_probability_max[dIdx] ?? 0);
+        const info = wmoToInfo(code, 1);
+        return { temp: Math.round((hi + lo) / 2), feels: lo, precip, wind: null, code, icon: info.icon, label: info.label, hi, lo };
+      }
+    }
+    return null;
+  }
+
+  function travelAdvisory(wx) {
+    if (!wx) return { extraMin: 0, tone: "ok", text: "Forecast loading…" };
+    const snowCodes = [66, 67, 71, 73, 75, 77, 85, 86];
+    const stormCodes = [95, 96, 99];
+    const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 80, 81, 82];
+    if (snowCodes.includes(wx.code) || (wx.temp <= 33 && wx.precip >= 35)) {
+      return { extraMin: 15, tone: "alert", text: "❄ Slick roads possible (+15m)" };
+    }
+    if (stormCodes.includes(wx.code) || (rainCodes.includes(wx.code) && wx.precip >= 45) || wx.precip >= 55) {
+      return { extraMin: 10, tone: "warn", text: "🌧 Wet drive (+10m)" };
+    }
+    if (wx.feels <= 28 || wx.temp <= 30) {
+      return { extraMin: 0, tone: "warn", text: "🧥 Cold rink — pack warm layers" };
+    }
+    return { extraMin: 0, tone: "ok", text: "✓ Clear drive" };
+  }
+
+  function formatDurationMin(mins) {
+    if (mins < 60) return `${mins}m`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+  }
+
+  function getUpcomingCrossbarEvents(filterMode = "all") {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+    return (Array.isArray(dataRef.events) ? dataRef.events : [])
+      .filter((ev) => {
+        if (!isCrossbarEvent(ev)) return false;
+        const dt = new Date(ev.start);
+        if (Number.isNaN(dt.getTime()) || dt < cutoff) return false;
+        if (filterMode === "games" && !isHockeyGame(ev)) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(a.start) - new Date(b.start));
+  }
+
+  function renderGameDayStrip(fetchWx = true) {
+    const strip = document.getElementById("gameDayStrip");
+    const cardsWrap = document.getElementById("gameDayCards");
+    const summaryEl = document.getElementById("gameDaySummary");
+    const toggleBtn = document.getElementById("gameDayToggleBtn");
+    if (!strip || !cardsWrap) return;
+
+    const allUpcoming = getUpcomingCrossbarEvents("all");
+    if (!allUpcoming.length) {
+      strip.classList.add("hidden");
+      return;
+    }
+
+    strip.classList.remove("hidden");
+    const collapsed = Boolean(state.gameDayCollapsed);
+    strip.classList.toggle("collapsed", collapsed);
+    if (toggleBtn) toggleBtn.textContent = collapsed ? "Show" : "Hide";
+
+    const filterMode = state.gameDayFilter || "all";
+    document.querySelectorAll("#gameDayFilterTabs .mini-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.gdFilter === filterMode);
+    });
+
+    const shown = getUpcomingCrossbarEvents(filterMode).slice(0, 6);
+    const gamesCount = allUpcoming.filter(isHockeyGame).length;
+    const practicesCount = allUpcoming.length - gamesCount;
+
+    if (summaryEl) {
+      const nextEv = shown[0] || allUpcoming[0];
+      const nextRink = resolveKnownRink(nextEv.location);
+      const nextDt = new Date(nextEv.start);
+      const nextDay = nextDt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const nextTime = nextDt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      summaryEl.textContent = `${gamesCount} game${gamesCount === 1 ? "" : "s"} · ${practicesCount} practice${practicesCount === 1 ? "" : "s"} upcoming · Next: ${nextDay} ${nextTime}${nextRink ? " (" + nextRink.short.split(" · ")[1] + ")" : ""}`;
+    }
+
+    cardsWrap.innerHTML = "";
+    const rinksToFetch = new Map();
+
+    shown.forEach((ev) => {
+      const isGame = isHockeyGame(ev);
+      const dt = new Date(ev.start);
+      const dayLbl = dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const timeLbl = dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      const rink = resolveKnownRink(ev.location);
+      if (rink && !rinksToFetch.has(rink.key)) rinksToFetch.set(rink.key, rink);
+      else if (!rink && ev.location && !rinksToFetch.has(ev.location)) rinksToFetch.set(ev.location, { rawOnly: ev.location });
+
+      const cachedWx = rink && rinkWeatherCache.get(rink.key) ? matchEventWeather(ev, rinkWeatherCache.get(rink.key).data) : null;
+      const adv = travelAdvisory(cachedWx);
+
+      const driveMin = rink ? rink.driveMin : 25;
+      const arrivalBuffer = isGame ? 60 : 25;
+      const leaveDt = new Date(dt.getTime() - (driveMin + arrivalBuffer + adv.extraMin) * 60000);
+      const leaveStr = leaveDt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+      const originEnc = encodeURIComponent((state.weatherLoc && state.weatherLoc.name) || "Brewster, NY");
+      const destEnc = encodeURIComponent(ev.location || (rink && rink.short) || "Brewster Ice Arena");
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${originEnc}&destination=${destEnc}&travelmode=driving`;
+
+      const card = document.createElement("div");
+      card.className = "rink-card " + (isGame ? "is-game" : "is-practice");
+
+      const wxHtml = cachedWx
+        ? `<span class="rink-wx-main"><span>${cachedWx.icon}</span><span>${cachedWx.temp}° · ${escapeHtml(cachedWx.label)}</span></span><span class="rink-wx-detail">${cachedWx.precip}% precip${cachedWx.wind != null ? ` · ${cachedWx.wind} mph` : ""}</span>`
+        : `<span class="rink-wx-main"><span>🌤️</span><span>Loading rink forecast…</span></span><span class="rink-wx-detail">${rink ? formatDurationMin(driveMin) + " drive" : ""}</span>`;
+
+      const leaveCls = adv.tone === "alert" ? " alert" : adv.tone === "warn" ? " warn" : "";
+      const noteCls = adv.tone === "alert" ? " alert" : adv.tone === "ok" ? " ok" : "";
+
+      card.innerHTML = `
+        <div class="rink-card-top">
+          <span class="rink-kind-pill ${isGame ? "game" : "practice"}">${isGame ? "Game" : "Practice"}</span>
+          <span class="rink-when">${escapeHtml(dayLbl)} · ${escapeHtml(timeLbl)}</span>
+        </div>
+        <div class="rink-event-title" title="${escapeHtml(ev.title)}">${escapeHtml(ev.title)}</div>
+        <div class="rink-loc-line" title="${escapeHtml(ev.location || "")}">
+          <span>📍</span>
+          <span>${escapeHtml(rink ? rink.short : (ev.location || "Rink TBD"))}</span>
+        </div>
+        <div class="rink-wx-row">${wxHtml}</div>
+        <div class="rink-travel-row">
+          <span class="rink-leave-pill${leaveCls}" title="Includes ${formatDurationMin(driveMin)} drive + ${arrivalBuffer}m early${adv.extraMin ? ` + ${adv.extraMin}m weather buffer` : ""}">
+            🚗 Leave ${escapeHtml(leaveStr)} · ${formatDurationMin(driveMin)}
+          </span>
+          <a class="rink-maps-link" href="${mapsUrl}" target="_blank" rel="noopener">Maps →</a>
+        </div>
+        <div class="rink-alert-note${noteCls}">${escapeHtml(adv.text)}</div>
+      `;
+      cardsWrap.appendChild(card);
+    });
+
+    if (fetchWx && rinksToFetch.size > 0) {
+      let needUpdate = false;
+      const tasks = Array.from(rinksToFetch.values()).map(async (entry) => {
+        const resolved = entry.rawOnly ? await resolveRinkAsync(entry.rawOnly) : entry;
+        if (!resolved || resolved.lat == null) return;
+        const had = rinkWeatherCache.has(resolved.key);
+        const wx = await fetchRinkForecast(resolved);
+        if (wx && !had) needUpdate = true;
+      });
+      Promise.all(tasks).then(() => {
+        if (needUpdate) renderGameDayStrip(false);
+      });
+    }
+  }
+
   /* ---------------- Renewals Due Soon (Live from SubTracker) ---------------- */
   function parseLocalDate(isoDate) {
     if (!isoDate) return null;
@@ -1669,6 +1986,7 @@
         markets: data.markets || { tickers: [], movers: [] }
       };
       renderCalendar();
+      renderGameDayStrip(true);
       renderEmails();
       renderMarkets();
       updateClock();
@@ -1778,6 +2096,7 @@
     renderLaunchpad();
     applyLayoutAndFilter();
     renderCalendar();
+    renderGameDayStrip(true);
     renderRenewals();
     renderEmails();
     renderCalcium();
@@ -1868,6 +2187,24 @@
         () => showToast("Location permission denied.")
       );
     });
+
+    // Game-Day Weather & Travel Strip controls
+    document.querySelectorAll("#gameDayFilterTabs .mini-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.gameDayFilter = btn.dataset.gdFilter;
+        saveState();
+        renderGameDayStrip(false);
+      });
+    });
+
+    const gdToggle = document.getElementById("gameDayToggleBtn");
+    if (gdToggle) {
+      gdToggle.addEventListener("click", () => {
+        state.gameDayCollapsed = !state.gameDayCollapsed;
+        saveState();
+        renderGameDayStrip(false);
+      });
+    }
 
     // Renewals window filter tabs
     document.querySelectorAll("#renewalsWindowTabs .mini-pill").forEach((btn) => {
@@ -2302,10 +2639,24 @@
       const totalTop3 = (state.daily.top3 || []).filter((t) => t.text).length;
 
       const nextRenewal = getUpcomingRenewals(30)[0];
+      const nextRinkEv = getUpcomingCrossbarEvents("all")[0];
+      const nextRinkInfo = nextRinkEv ? resolveKnownRink(nextRinkEv.location) : null;
+      const nextRinkStr = (() => {
+        if (!nextRinkEv) return null;
+        const dt = new Date(nextRinkEv.start);
+        const isG = isHockeyGame(nextRinkEv);
+        const driveM = nextRinkInfo ? nextRinkInfo.driveMin : 25;
+        const leaveDt = new Date(dt.getTime() - (driveM + (isG ? 60 : 25)) * 60000);
+        const dayStr = dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        const leaveStr = leaveDt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        return `Hockey heads-up: ${nextRinkEv.title} on ${dayStr} (${nextRinkInfo ? nextRinkInfo.short : "rink"}) — plan to leave by ${leaveStr}.`;
+      })();
+
       const lines = [
         todayEvs.length > 0
           ? `Calendar glance: ${todayEvs.length} event${todayEvs.length === 1 ? "" : "s"} today — next up is "${todayEvs[0].title}".`
           : `Calendar is wide open today (${events.length} upcoming across all calendars).`,
+        ...(nextRinkStr ? [nextRinkStr] : []),
         nextRenewal
           ? `Renewal heads-up: ${nextRenewal.name} ($${nextRenewal.costNum.toFixed(2)}) is due ${nextRenewal.daysUntil <= 0 ? "today" : nextRenewal.daysUntil === 1 ? "tomorrow" : "in " + nextRenewal.daysUntil + " days"}.`
           : `Renewals look quiet — nothing due in the next 30 days.`,
