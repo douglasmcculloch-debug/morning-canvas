@@ -3334,6 +3334,54 @@
 
     const partyBtn = document.getElementById("buddyPartyBtn");
     const chaosBtn = document.getElementById("buddyChaosBtn");
+    const stopAllBtn = document.getElementById("buddyStopAllBtn");
+
+    // Stationary floating "Stop Buddy" pill whenever Chaos, Party, Fetch, or Notes are active
+    let floatingStopBtn = document.getElementById("buddyFloatingStopBtn");
+    if (!floatingStopBtn) {
+      floatingStopBtn = document.createElement("button");
+      floatingStopBtn.id = "buddyFloatingStopBtn";
+      floatingStopBtn.type = "button";
+      floatingStopBtn.className = "buddy-stop-floating hidden";
+      floatingStopBtn.textContent = "Stop Buddy Activity";
+      document.body.appendChild(floatingStopBtn);
+    }
+
+    let buddyHovered = false;
+    dock.addEventListener("pointerenter", () => { buddyHovered = true; });
+    dock.addEventListener("pointerleave", () => { buddyHovered = false; });
+
+    function updateFloatingStopVisibility() {
+      const hasNotes = playground.querySelectorAll(".buddy-meme-note").length > 0;
+      const busy = chaosActive || swarmBots.length > 0 || Boolean(activeToy) || fling.active || hasNotes;
+      floatingStopBtn.classList.toggle("hidden", !busy);
+    }
+
+    function stopAllBuddyActivity(announce = true) {
+      fling.active = false;
+      clearToy();
+      stopPartyMode();
+      chaosActive = false;
+      if (chaosBtn) {
+        chaosBtn.classList.remove("active");
+        chaosBtn.textContent = "Chaos: Off";
+      }
+      playground.querySelectorAll(".buddy-meme-note, .buddy-footprint").forEach((n) => n.remove());
+      saveBuddyPrefs();
+      updateFloatingStopVisibility();
+      if (announce) {
+        speechEl.textContent = "All paused and tidied up!";
+        showToast("Buddy stopped and cleared.");
+      }
+    }
+
+    floatingStopBtn.addEventListener("click", () => stopAllBuddyActivity(true));
+    if (stopAllBtn) stopAllBtn.addEventListener("click", () => stopAllBuddyActivity(true));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !floatingStopBtn.classList.contains("hidden")) {
+        stopAllBuddyActivity(true);
+      }
+    });
 
     function getDockXY() {
       const r = dock.getBoundingClientRect();
@@ -3387,6 +3435,7 @@
       };
       chime([[523.25, 0, 0.06], [783.99, 0.05, 0.09]], "sine", 0.045);
       speechEl.textContent = "Ooh, ball!! Going to get it!";
+      updateFloatingStopVisibility();
     }
 
     function dropSnack() {
@@ -3413,6 +3462,7 @@
       };
       chime([[659.25, 0, 0.07], [880, 0.06, 0.1]], "triangle", 0.045);
       speechEl.textContent = "SNACK DETECTED! Zooming over!";
+      updateFloatingStopVisibility();
     }
 
     // 3. Party / Swarm Mode (4 bouncing mini buddies that chat with each other!)
@@ -3441,6 +3491,7 @@
         partyBtn.classList.remove("active");
         partyBtn.textContent = "Party Swarm";
       }
+      updateFloatingStopVisibility();
     }
 
     function startPartyMode() {
@@ -3474,6 +3525,7 @@
         });
       }
       setMood("celebrate", "PARTY SWARM ACTIVATED! Watch the mini buddies bounce & chat!");
+      updateFloatingStopVisibility();
       swarmTimer = setTimeout(() => {
         stopPartyMode();
       }, 20000);
@@ -3519,15 +3571,25 @@
         note.style.transform = "translateX(-260px) rotate(-2deg)";
       }
       const text = CHAOS_MEMES[Math.floor(Math.random() * CHAOS_MEMES.length)];
+      note.title = "Click anywhere on note to close";
       note.innerHTML = `
         <div class="buddy-meme-head">
-          <span>Buddy Note</span>
+          <span>Buddy Note · Click to close</span>
           <button type="button" class="buddy-meme-close" aria-label="Dismiss">&times;</button>
         </div>
         <p class="buddy-meme-body">${text}</p>
       `;
-      note.querySelector(".buddy-meme-close").onclick = () => note.remove();
+      const dismissNote = () => {
+        note.remove();
+        updateFloatingStopVisibility();
+      };
+      note.addEventListener("click", dismissNote);
+      note.querySelector(".buddy-meme-close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismissNote();
+      });
       playground.appendChild(note);
+      updateFloatingStopVisibility();
       requestAnimationFrame(() => {
         note.style.transform = fromRight ? "translateX(0) rotate(1.2deg)" : "translateX(0) rotate(-1.2deg)";
       });
@@ -3535,7 +3597,7 @@
       setTimeout(() => {
         if (!note.isConnected) return;
         note.style.opacity = "0";
-        setTimeout(() => note.remove(), 400);
+        setTimeout(() => dismissNote(), 350);
       }, 9500);
     }
 
@@ -3550,11 +3612,12 @@
         speechEl.textContent = "Chaos mode off! Back to being a polite little assistant.";
       } else {
         popover.classList.add("hidden");
-        chaosNextAction = 1.6;
+        chaosNextAction = 2.0;
         chaosModePhase = "stalk";
-        showToast("Chaos Mode ON — Buddy is loose! Click Buddy anytime to turn it off.");
+        showToast("Chaos Mode ON — click 'Stop Buddy Activity' at the bottom or press Esc anytime.");
         chime([[523.25, 0, 0.07], [659.25, 0.06, 0.07], [783.99, 0.12, 0.1]], "triangle", 0.045);
       }
+      updateFloatingStopVisibility();
     }
 
     // Wire popover buttons
@@ -3644,6 +3707,7 @@
           fling.active = true;
           fling.vx = Math.max(-28, Math.min(28, releaseVx * 1.15));
           fling.vy = Math.max(-28, Math.min(28, releaseVy * 1.15));
+          updateFloatingStopVisibility();
           bot.spinVel = (releaseVx >= 0 ? 1 : -1) * 0.32;
           bot.happyTimer = 1.6;
           spawnParticles(12, [pal.sky, pal.amber, pal.teal], 1.1);
@@ -3732,8 +3796,12 @@
         bot.spinVel *= 0.9;
         if (Math.abs(bot.spinVel) < 0.005) bot.spinAngle *= 0.84;
 
+        // Pause Buddy movement completely whenever its settings popover is open or hovered!
+        const menuOpen = !popover.classList.contains("hidden");
+        const buddyFrozen = menuOpen || buddyHovered;
+
         // Step Fling / Fetch / Chaos / Swarm physics
-        if (fling.active && !dragState) {
+        if (fling.active && !dragState && !buddyFrozen) {
           const cur = getDockXY();
           const res = setDockXY(cur.x + fling.vx, cur.y + fling.vy);
           if (res.hitX) {
@@ -3755,10 +3823,11 @@
           if (Math.hypot(fling.vx, fling.vy) < 0.45) {
             fling.active = false;
             saveBuddyPrefs();
+            updateFloatingStopVisibility();
           }
         }
 
-        if (activeToy && !dragState) {
+        if (activeToy && !dragState && !menuOpen) {
           activeToy.age += dt;
           if (activeToy.type === "ball" && !activeToy.caught) {
             activeToy.vy += 0.34;
@@ -3797,6 +3866,7 @@
               chime([[523.25, 0, 0.06], [659.25, 0.05, 0.06], [783.99, 0.1, 0.12]], "triangle", 0.045);
               clearToy();
               saveBuddyPrefs();
+              updateFloatingStopVisibility();
               showToast("Buddy chomped the snack! Energy restored.");
             } else {
               activeToy.caught = true;
@@ -3809,22 +3879,23 @@
           } else if (activeToy.caught && dDist < 16) {
             clearToy();
             saveBuddyPrefs();
+            updateFloatingStopVisibility();
             showToast("Buddy brought the ball back!");
           }
         }
 
-        if (chaosActive && !dragState && !activeToy && !fling.active) {
+        if (chaosActive && !dragState && !activeToy && !fling.active && !buddyFrozen) {
           chaosNextAction -= dt;
           if (chaosNextAction <= 0) {
             const roll = Math.random();
-            if (roll < 0.38) {
+            if (roll < 0.35) {
               spawnChaosMeme();
               chaosModePhase = "wander";
               chaosTarget = {
                 x: 40 + Math.random() * Math.max(100, window.innerWidth - 160),
                 y: 90 + Math.random() * Math.max(100, window.innerHeight - 200)
               };
-            } else if (roll < 0.72) {
+            } else if (roll < 0.7) {
               chaosModePhase = "stalk";
             } else {
               chaosModePhase = "wander";
@@ -3833,19 +3904,19 @@
                 y: 90 + Math.random() * Math.max(100, window.innerHeight - 200)
               };
             }
-            chaosNextAction = 3.2 + Math.random() * 2.8;
+            chaosNextAction = 3.8 + Math.random() * 2.8;
           }
           const cur = getDockXY();
-          const goalX = chaosModePhase === "stalk" && mouse.active ? mouse.x - cur.w * 0.5 + 32 : chaosTarget.x;
-          const goalY = chaosModePhase === "stalk" && mouse.active ? mouse.y - cur.h * 0.5 + 24 : chaosTarget.y;
+          const goalX = chaosModePhase === "stalk" && mouse.active ? mouse.x - cur.w * 0.5 + 36 : chaosTarget.x;
+          const goalY = chaosModePhase === "stalk" && mouse.active ? mouse.y - cur.h * 0.5 + 28 : chaosTarget.y;
           const cdx = goalX - cur.x;
           const cdy = goalY - cur.y;
           const cDist = Math.hypot(cdx, cdy) || 1;
-          if (cDist > 8) {
-            const step = Math.min(3.4, cDist * 0.08);
+          if (cDist > 12) {
+            const step = Math.min(2.2, cDist * 0.05);
             const moved = setDockXY(cur.x + (cdx / cDist) * step, cur.y + (cdy / cDist) * step);
             chaosStepDist += step;
-            if (chaosStepDist > 34) {
+            if (chaosStepDist > 38) {
               chaosStepDist = 0;
               dropFootprint(moved.x + cur.w * 0.5 - 7, moved.y + cur.h - 10);
             }
