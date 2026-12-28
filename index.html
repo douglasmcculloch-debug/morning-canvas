@@ -16,7 +16,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css?v=6" />
-  <link rel="stylesheet" href="editorial-theme.css?v=1" />
+  <link rel="stylesheet" href="editorial-theme.css?v=2" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -686,8 +686,11 @@
       <p class="buddy-speech" id="buddySpeech">Hey Doug! Tap me for a live Morning Canvas briefing, or drag me anywhere on screen.</p>
       <div class="buddy-actions">
         <button type="button" class="buddy-chip" data-buddy-action="brief">Brief Me</button>
+        <button type="button" class="buddy-chip" data-buddy-action="party" id="buddyPartyBtn">Party Swarm</button>
+        <button type="button" class="buddy-chip" data-buddy-action="fetch">Throw Ball</button>
+        <button type="button" class="buddy-chip" data-buddy-action="snack">Drop Snack</button>
+        <button type="button" class="buddy-chip" data-buddy-action="chaos" id="buddyChaosBtn">Chaos: Off</button>
         <button type="button" class="buddy-chip" data-buddy-action="celebrate">Celebrate</button>
-        <button type="button" class="buddy-chip" data-buddy-action="wave">Wave</button>
         <button type="button" class="buddy-chip" data-buddy-action="sleepy">Sleep</button>
         <button type="button" class="buddy-chip" data-buddy-action="tuck">Tuck Away</button>
       </div>
@@ -714,6 +717,18 @@
             <input type="color" class="buddy-color-picker" id="buddyCustomColor" value="#2563eb" title="Pick any custom shell color" aria-label="Custom shell color" />
           </div>
         </div>
+        <div class="buddy-custom-row">
+          <span class="buddy-custom-label">Gear</span>
+          <div class="buddy-hat-pills" id="buddyHatPills">
+            <button type="button" class="buddy-size-btn active" data-buddy-hat="none">None</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="shades">Shades</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="santa">Santa</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="party">Party</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="crown">Crown</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="hockey">Hockey</button>
+            <button type="button" class="buddy-size-btn" data-buddy-hat="tophat">Top Hat</button>
+          </div>
+        </div>
       </div>
     </div>
     <button type="button" class="buddy-stage-btn" id="buddyStageBtn" title="Click for a live briefing · Double-click to celebrate · Drag to move" aria-label="Interact with Antigravity Buddy">
@@ -726,7 +741,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>
