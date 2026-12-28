@@ -678,6 +678,7 @@
           Antigravity Buddy
         </span>
         <div class="buddy-head-btns">
+          <button type="button" class="buddy-tiny-btn" id="buddyStyleToggleBtn" aria-expanded="false">Style</button>
           <button type="button" class="buddy-tiny-btn" id="buddySoundBtn">Sound: On</button>
           <button type="button" class="buddy-tiny-btn" id="buddyCloseBtn" aria-label="Close bubble">×</button>
         </div>
@@ -690,7 +691,7 @@
         <button type="button" class="buddy-chip" data-buddy-action="sleepy">Sleep</button>
         <button type="button" class="buddy-chip" data-buddy-action="tuck">Tuck Away</button>
       </div>
-      <div class="buddy-custom-block">
+      <div class="buddy-custom-block hidden" id="buddyCustomBlock">
         <div class="buddy-custom-row">
           <span class="buddy-custom-label">Size</span>
           <div class="buddy-size-pills" id="buddySizePills">
@@ -725,7 +726,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>
