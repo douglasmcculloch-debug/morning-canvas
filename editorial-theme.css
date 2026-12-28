@@ -534,6 +534,38 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
 
 .buddy-meme-close:hover { color: var(--ed-ink); }
 
+/* Drag-to-reorder Shortcut Pills */
+.shortcut-pill {
+  cursor: grab;
+  transition: transform 0.14s, opacity 0.14s, border-color 0.14s, background 0.14s;
+}
+
+.shortcut-pill:active {
+  cursor: grabbing;
+}
+
+.shortcut-grip {
+  font-size: 0.72rem;
+  opacity: 0.35;
+  margin-right: 4px;
+  letter-spacing: -1px;
+  user-select: none;
+}
+
+.shortcut-pill:hover .shortcut-grip {
+  opacity: 0.75;
+}
+
+.shortcut-pill.is-dragging {
+  opacity: 0.4;
+}
+
+.shortcut-pill.is-drag-over {
+  border-color: var(--ed-ink) !important;
+  background: var(--ed-wash-solid) !important;
+  transform: scale(1.04);
+}
+
 .buddy-meme-body {
   margin: 0;
   font-family: var(--font-display);
