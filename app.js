@@ -51,6 +51,7 @@
     { label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" },
     { label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" },
     { label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" },
+    { label: "Google Keep", url: "https://keep.google.com/" },
     { label: "Gmail", url: "https://mail.google.com" },
     { label: "Calendar", url: "https://calendar.google.com" },
     { label: "Drive", url: "https://drive.google.com" },
@@ -228,7 +229,10 @@
           parking: merged.daily.parking || []
         };
       }
-      // Ensure HyperEyz, SubTracker & PuzzleSwap shortcuts are present
+      // Ensure HyperEyz, SubTracker, PuzzleSwap & Google Keep shortcuts are present
+      if (!merged.links.some((l) => l && (l.label === "Google Keep" || (l.url && l.url.includes("keep.google.com"))))) {
+        merged.links.unshift({ label: "Google Keep", url: "https://keep.google.com/" });
+      }
       if (!merged.links.some((l) => l && l.label === "PuzzleSwap")) {
         merged.links.unshift({ label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" });
       }
@@ -479,7 +483,8 @@
     renderCustomizeList();
   }
 
-  /* ---------------- Quick Search & Launchpad ---------------- */
+  /* ---------------- Quick Search & Launchpad (Drag-to-Reorder) ---------------- */
+  let draggedShortcutIdx = null;
   function renderLaunchpad() {
     const wrap = document.getElementById("launchpadPills");
     wrap.innerHTML = "";
@@ -489,7 +494,40 @@
       a.href = link.url;
       a.target = "_blank";
       a.rel = "noopener";
-      a.innerHTML = `<span>${escapeHtml(link.label)}</span>`;
+      a.draggable = true;
+      a.title = `${link.label} — drag to reorder`;
+      a.innerHTML = `<span class="shortcut-grip" aria-hidden="true">⋮⋮</span><span>${escapeHtml(link.label)}</span>`;
+
+      a.addEventListener("dragstart", (e) => {
+        draggedShortcutIdx = idx;
+        a.classList.add("is-dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(idx));
+      });
+      a.addEventListener("dragend", () => {
+        draggedShortcutIdx = null;
+        wrap.querySelectorAll(".shortcut-pill").forEach((p) => p.classList.remove("is-dragging", "is-drag-over"));
+      });
+      a.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (draggedShortcutIdx !== null && draggedShortcutIdx !== idx) {
+          a.classList.add("is-drag-over");
+        }
+      });
+      a.addEventListener("dragleave", () => {
+        a.classList.remove("is-drag-over");
+      });
+      a.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const fromIdx = draggedShortcutIdx !== null ? draggedShortcutIdx : parseInt(e.dataTransfer.getData("text/plain"), 10);
+        if (isNaN(fromIdx) || fromIdx === idx || fromIdx < 0 || fromIdx >= state.links.length) return;
+        const [moved] = state.links.splice(fromIdx, 1);
+        state.links.splice(idx, 0, moved);
+        saveState();
+        renderLaunchpad();
+        showToast("Shortcut order saved");
+      });
 
       const rm = document.createElement("button");
       rm.type = "button";
@@ -2244,6 +2282,9 @@
     };
 
     if (!Array.isArray(merged.links) || !merged.links.length) merged.links = base.links;
+    if (!merged.links.some((l) => l && (l.label === "Google Keep" || (l.url && l.url.includes("keep.google.com"))))) {
+      merged.links.unshift({ label: "Google Keep", url: "https://keep.google.com/" });
+    }
     if (!merged.links.some((l) => l && l.label === "PuzzleSwap")) {
       merged.links.unshift({ label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" });
     }
