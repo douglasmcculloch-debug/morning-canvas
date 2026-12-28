@@ -498,7 +498,7 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
 
 .buddy-meme-note {
   position: fixed;
-  width: 220px;
+  width: 230px;
   background: var(--ed-surface);
   color: var(--ed-ink);
   border: 1px solid var(--ed-line-strong);
@@ -506,8 +506,9 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
   padding: 12px 14px 13px;
   box-shadow: 0 10px 26px rgba(15, 23, 34, 0.16);
   pointer-events: auto;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
-  z-index: 62;
+  cursor: pointer;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  z-index: 65;
 }
 
 .buddy-meme-head {
@@ -523,16 +524,49 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
 }
 
 .buddy-meme-close {
-  border: none;
-  background: transparent;
-  color: var(--ed-ink-muted);
-  font-size: 1rem;
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-surface-subtle);
+  color: var(--ed-ink);
+  font-size: 0.95rem;
   line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
   cursor: pointer;
-  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
-.buddy-meme-close:hover { color: var(--ed-ink); }
+.buddy-meme-close:hover {
+  background: var(--ed-accent);
+  color: var(--ed-accent-text);
+  border-color: var(--ed-accent);
+}
+
+.buddy-stop-floating {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 75;
+  pointer-events: auto;
+  border: 1px solid var(--ed-accent);
+  background: var(--ed-accent);
+  color: var(--ed-accent-text);
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(15, 23, 34, 0.22);
+}
+
+.buddy-stop-floating:hover {
+  background: var(--ed-accent-hover);
+}
 
 /* Drag-to-reorder Shortcut Pills */
 .shortcut-pill {
