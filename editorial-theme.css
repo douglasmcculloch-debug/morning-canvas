@@ -402,3 +402,143 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
 @media (max-width: 640px) {
   .ed-utility-label { display: none; }
 }
+
+/* ==================== BUDDY FUN PLAYGROUND (PARTY, FETCH, SNACKS, CHAOS) ==================== */
+
+.buddy-hat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.buddy-playground {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+
+.buddy-toy-ball {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #ffffff, #38bdf8 48%, #155ea8 100%);
+  border: 1.5px solid rgba(15, 23, 42, 0.25);
+  box-shadow: 0 4px 12px rgba(21, 94, 168, 0.32);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.buddy-toy-snack {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #f6d594, #c58b3a 70%, #8f5c1a 100%);
+  border: 1.5px solid #784812;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.buddy-toy-snack::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 28% 30%, #4a2a0b 2px, transparent 2.5px),
+    radial-gradient(circle at 70% 35%, #4a2a0b 2px, transparent 2.5px),
+    radial-gradient(circle at 48% 68%, #4a2a0b 2.2px, transparent 2.6px),
+    radial-gradient(circle at 75% 72%, #4a2a0b 1.8px, transparent 2.2px);
+}
+
+.buddy-footprint {
+  position: fixed;
+  width: 14px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ed-ink-muted);
+  opacity: 0.34;
+  pointer-events: none;
+  transition: opacity 4s ease;
+}
+
+.buddy-footprint.fade {
+  opacity: 0;
+}
+
+.buddy-swarm-bot {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.buddy-swarm-chat {
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-line-strong);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(15, 23, 34, 0.14);
+}
+
+.buddy-meme-note {
+  position: fixed;
+  width: 220px;
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-line-strong);
+  border-top: 3px solid var(--ed-accent);
+  padding: 12px 14px 13px;
+  box-shadow: 0 10px 26px rgba(15, 23, 34, 0.16);
+  pointer-events: auto;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  z-index: 62;
+}
+
+.buddy-meme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ed-ink-muted);
+  font-weight: 700;
+}
+
+.buddy-meme-close {
+  border: none;
+  background: transparent;
+  color: var(--ed-ink-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.buddy-meme-close:hover { color: var(--ed-ink); }
+
+.buddy-meme-body {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--ed-ink);
+}
+
