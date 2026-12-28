@@ -1,0 +1,404 @@
+/* ==========================================================
+   HyperEyz Editorial Mirror — Morning Canvas
+   Nordic Mist minimalist aesthetic · 6 zero-purple palettes
+   Rounded tabs & controls · Solid square-corner (0px) cards
+   ========================================================== */
+
+:root {
+  --ed-page-bg: #f6f8f9;
+  --ed-surface: #ffffff;
+  --ed-surface-subtle: #f1f5f7;
+  --ed-wash-start: #c3dce3;
+  --ed-wash-end: #dcebef;
+  --ed-wash-solid: #e4f0f3;
+  --ed-wash-ink: #16262f;
+
+  --ed-ink: #15222b;
+  --ed-ink-secondary: #4c5d68;
+  --ed-ink-muted: #7b8c96;
+  --ed-accent: #182a35;
+  --ed-accent-hover: #243e4e;
+  --ed-accent-text: #ffffff;
+  --ed-line: #e2e8ec;
+  --ed-line-strong: #c7d3da;
+
+  /* Override Morning Canvas native tokens to calm monochrome/Nordic */
+  --bg: var(--ed-page-bg) !important;
+  --surface: var(--ed-surface) !important;
+  --surface-solid: var(--ed-surface) !important;
+  --surface-muted: var(--ed-surface-subtle) !important;
+  --surface-hover: var(--ed-surface-subtle) !important;
+  --border: var(--ed-line) !important;
+  --border-subtle: var(--ed-line) !important;
+  --text: var(--ed-ink) !important;
+  --text-soft: var(--ed-ink-secondary) !important;
+  --text-muted: var(--ed-ink-muted) !important;
+
+  /* Unify all zone accents to serene editorial slate (zero rainbow, zero purple) */
+  --sage: var(--ed-accent) !important;
+  --sage-soft: var(--ed-wash-solid) !important;
+  --peach: var(--ed-accent) !important;
+  --peach-soft: var(--ed-wash-solid) !important;
+  --sky: var(--ed-accent) !important;
+  --sky-soft: var(--ed-wash-solid) !important;
+  --teal: var(--ed-accent) !important;
+  --teal-soft: var(--ed-wash-solid) !important;
+  --plum: var(--ed-accent) !important;
+  --plum-soft: var(--ed-wash-solid) !important;
+  --amber: #8a561e !important;
+  --amber-soft: #f5efe6 !important;
+  --gain: #256a46 !important;
+  --gain-soft: #e9f3ed !important;
+  --loss: #9f3535 !important;
+  --loss-soft: #f7ebeb !important;
+  --danger: #9f3535 !important;
+  --danger-soft: #f7ebeb !important;
+
+  --radius-zone: 0px !important;
+  --radius-inner: 0px !important;
+  --radius-pill: 999px !important;
+
+  --shadow-sm: none !important;
+  --shadow-md: none !important;
+  --shadow-hover: 0 4px 16px rgba(15, 23, 34, 0.08) !important;
+
+  --font-display: Georgia, 'Times New Roman', serif !important;
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* 6 Switchable Calm Palettes */
+[data-palette="sage"] {
+  --ed-page-bg: #f6f8f6;
+  --ed-surface-subtle: #eff3ef;
+  --ed-wash-start: #c8d8c6;
+  --ed-wash-end: #e1ebe0;
+  --ed-wash-solid: #e7efe6;
+  --ed-wash-ink: #1b2b1e;
+  --ed-ink: #18241a;
+  --ed-accent: #223525;
+  --ed-accent-hover: #314b35;
+  --ed-line: #dfe7df;
+  --ed-line-strong: #c2d0c2;
+}
+
+[data-palette="sand"] {
+  --ed-page-bg: #f9f7f4;
+  --ed-surface-subtle: #f3efe9;
+  --ed-wash-start: #dfd3c3;
+  --ed-wash-end: #efe7dc;
+  --ed-wash-solid: #f1eae0;
+  --ed-wash-ink: #29221c;
+  --ed-ink: #241e19;
+  --ed-accent: #2c241d;
+  --ed-accent-hover: #42362c;
+  --ed-line: #e6dfd6;
+  --ed-line-strong: #cfc4b6;
+}
+
+[data-palette="slate"] {
+  --ed-page-bg: #f5f7fa;
+  --ed-surface-subtle: #edf1f6;
+  --ed-wash-start: #c1d0e0;
+  --ed-wash-end: #dce5f0;
+  --ed-wash-solid: #e4ebf3;
+  --ed-wash-ink: #162230;
+  --ed-ink: #141f2b;
+  --ed-accent: #1b2d42;
+  --ed-accent-hover: #284260;
+  --ed-line: #dde4ec;
+  --ed-line-strong: #c0ccd9;
+}
+
+[data-palette="mono"] {
+  --ed-page-bg: #f7f7f7;
+  --ed-surface-subtle: #f0f0f0;
+  --ed-wash-start: #e2e4e6;
+  --ed-wash-end: #efefef;
+  --ed-wash-solid: #ededed;
+  --ed-wash-ink: #141414;
+  --ed-ink: #121212;
+  --ed-accent: #181818;
+  --ed-accent-hover: #333333;
+  --ed-line: #e4e4e4;
+  --ed-line-strong: #c8c8c8;
+}
+
+[data-palette="clay"] {
+  --ed-page-bg: #faf7f5;
+  --ed-surface-subtle: #f4eeea;
+  --ed-wash-start: #e1cbc0;
+  --ed-wash-end: #f1e3dc;
+  --ed-wash-solid: #f2e7e1;
+  --ed-wash-ink: #2c1f1a;
+  --ed-ink: #261b16;
+  --ed-accent: #36231c;
+  --ed-accent-hover: #4e342a;
+  --ed-line: #e8ddd7;
+  --ed-line-strong: #d3c1b8;
+}
+
+/* Dark Mode */
+[data-theme="dark"], body.theme-dark {
+  --ed-page-bg: #0f151a;
+  --ed-surface: #151d23;
+  --ed-surface-subtle: #1c262e;
+  --ed-wash-start: #1d313a;
+  --ed-wash-end: #17262d;
+  --ed-wash-solid: #1b2c34;
+  --ed-wash-ink: #eaf2f5;
+  --ed-ink: #edf2f5;
+  --ed-ink-secondary: #a8b7c1;
+  --ed-ink-muted: #768894;
+  --ed-accent: #e6eff3;
+  --ed-accent-hover: #ffffff;
+  --ed-accent-text: #111b21;
+  --ed-line: #24313b;
+  --ed-line-strong: #374956;
+  --gain: #52c48a !important;
+  --gain-soft: rgba(82, 196, 138, 0.16) !important;
+  --loss: #e57373 !important;
+  --loss-soft: rgba(229, 115, 115, 0.16) !important;
+}
+
+[data-theme="dark"][data-palette="sage"], body.theme-dark[data-palette="sage"] { --ed-wash-start: #1f3123; --ed-wash-end: #18261b; --ed-wash-solid: #1c2c20; }
+[data-theme="dark"][data-palette="sand"], body.theme-dark[data-palette="sand"] { --ed-wash-start: #2e2720; --ed-wash-end: #221d18; --ed-wash-solid: #28221c; }
+[data-theme="dark"][data-palette="slate"], body.theme-dark[data-palette="slate"] { --ed-wash-start: #1c2a3a; --ed-wash-end: #16212e; --ed-wash-solid: #1a2736; }
+[data-theme="dark"][data-palette="mono"], body.theme-dark[data-palette="mono"] { --ed-wash-start: #232323; --ed-wash-end: #1b1b1b; --ed-wash-solid: #202020; }
+[data-theme="dark"][data-palette="clay"], body.theme-dark[data-palette="clay"] { --ed-wash-start: #32241e; --ed-wash-end: #241a16; --ed-wash-solid: #2b1f1a; }
+
+/* Slim Editorial Utility Strip (exact HyperEyz mirror) */
+.ed-utility-strip {
+  background: var(--ed-accent);
+  color: var(--ed-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+  position: relative;
+  z-index: 40;
+}
+
+.ed-utility-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 7px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ed-utility-label {
+  opacity: 0.85;
+  font-weight: 500;
+}
+
+.ed-utility-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ed-palette-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ed-palette-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: var(--sw);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s, border-color 0.14s;
+}
+
+[data-theme="dark"] .ed-palette-swatch {
+  border-color: rgba(17, 27, 33, 0.4);
+}
+
+.ed-palette-swatch:hover { transform: scale(1.2); }
+
+.ed-palette-swatch.active {
+  border-color: var(--ed-accent-text);
+  transform: scale(1.18);
+  box-shadow: 0 0 0 1.5px var(--ed-accent-text);
+}
+
+.ed-utility-sep {
+  width: 1px;
+  height: 12px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.ed-utility-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.85;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ed-utility-btn:hover { opacity: 1; text-decoration: underline; }
+
+/* Remove busy ambient watercolor orbs */
+.ambient-bg { display: none !important; }
+
+/* Clean Editorial Header */
+.app-shell {
+  padding-top: 0 !important;
+}
+
+.top-bar {
+  background: linear-gradient(115deg, var(--ed-wash-start) 0%, var(--ed-wash-end) 100%);
+  border-bottom: 1px solid var(--ed-line);
+  margin: 0 -24px 20px !important;
+  padding: 18px 24px !important;
+  border-radius: 0 !important;
+}
+
+.brand-pill,
+.clock-pill,
+.controls-pill {
+  background: var(--ed-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--ed-line) !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+}
+
+.brand-dot {
+  background: var(--ed-accent) !important;
+  width: 8px !important;
+  height: 8px !important;
+}
+
+.greeting {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.clock-time {
+  font-family: var(--font-display) !important;
+}
+
+/* Rounded Tabs, Search & Filter Pills — Single Monochrome Accent */
+.filter-pill,
+.mini-pill,
+.add-link-pill,
+.launchpad-pill,
+.search-pill,
+.icon-pill-btn {
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.filter-pill.active,
+.mini-pill.active,
+.search-go-pill,
+.pill-btn-solid,
+.auth-submit-btn,
+.icon-pill-btn.arrange-active {
+  background: var(--ed-accent) !important;
+  color: var(--ed-accent-text) !important;
+  border-color: var(--ed-accent) !important;
+}
+
+.filter-pill:hover:not(.active),
+.launchpad-pill:hover,
+.add-link-pill:hover {
+  border-color: var(--ed-ink) !important;
+  color: var(--ed-ink) !important;
+}
+
+/* SOLID SQUARE-CORNER (0px) CARDS — Neutralize loud rainbow colorblocks! */
+.zone-pill,
+html[data-card-style="colorblock"] .zone-pill,
+html[data-card-style="tinted"] .zone-pill,
+html[data-card-style="graphite"] .zone-pill,
+html[data-theme="dark"][data-card-style="colorblock"] .zone-pill,
+html[data-theme="dark"][data-card-style="tinted"] .zone-pill,
+body[data-density="glance"] .zone-pill {
+  background: var(--ed-surface) !important;
+  color: var(--ed-ink) !important;
+  border: 1px solid var(--ed-line) !important;
+  border-top: 2px solid var(--ed-accent) !important;
+  border-radius: 0px !important;
+  box-shadow: none !important;
+  --z-accent: var(--ed-accent) !important;
+  --z-soft: var(--ed-wash-solid) !important;
+}
+
+.zone-pill:hover {
+  border-color: var(--ed-line-strong) !important;
+  border-top-color: var(--ed-accent) !important;
+}
+
+/* Quiet Editorial Zone Header Tag (no rainbow pills) */
+.zone-pill .zone-tag,
+html[data-card-style="colorblock"] .zone-pill .zone-tag,
+html[data-card-style="tinted"] .zone-pill .zone-tag {
+  background: transparent !important;
+  color: var(--ed-ink-muted) !important;
+  padding: 2px 0 !important;
+  border-radius: 0 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+}
+
+.zone-pill .zone-dot,
+html[data-card-style="colorblock"] .zone-pill .zone-dot,
+html[data-card-style="tinted"] .zone-pill .zone-dot {
+  background: var(--ed-accent) !important;
+  width: 6px !important;
+  height: 6px !important;
+}
+
+/* Solid corners on inner tiles, auth card, modals & game day cards */
+.auth-card,
+.modal-card,
+.drawer-panel,
+.gameday-card,
+.stat-chip,
+.forecast-pill,
+.email-row,
+.event-row,
+.mover-row,
+.renewal-row,
+.punch-row,
+.focus-row,
+.habit-row {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+.auth-card,
+.modal-card,
+.drawer-panel {
+  border: 1px solid var(--ed-line-strong) !important;
+  background: var(--ed-surface) !important;
+}
+
+.auth-title {
+  font-family: var(--font-display) !important;
+}
+
+.weather-temp,
+.calcium-val {
+  font-family: var(--font-display) !important;
+}
+
+@media (max-width: 640px) {
+  .ed-utility-label { display: none; }
+}
