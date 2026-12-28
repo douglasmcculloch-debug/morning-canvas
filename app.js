@@ -3115,6 +3115,15 @@
     }
     window.addEventListener("resize", resizeCanvas);
 
+    const buddyStyleToggleBtn = document.getElementById("buddyStyleToggleBtn");
+    const buddyCustomBlock = document.getElementById("buddyCustomBlock");
+    if (buddyStyleToggleBtn && buddyCustomBlock) {
+      buddyStyleToggleBtn.addEventListener("click", () => {
+        const isHidden = buddyCustomBlock.classList.toggle("hidden");
+        buddyStyleToggleBtn.setAttribute("aria-expanded", String(!isHidden));
+      });
+    }
+
     sizeBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         applyBuddySize(btn.dataset.buddySize, true);
