@@ -2901,7 +2901,7 @@
       return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
     }
 
-    let buddyPrefs = { sound: true, minimized: false, mood: "wave", left: null, top: null, size: "m", shell: "auto", customColor: "#2563eb" };
+    let buddyPrefs = { sound: true, minimized: false, mood: "wave", left: null, top: null, size: "m", shell: "auto", customColor: "#2563eb", hat: "none" };
     try {
       const saved = JSON.parse(localStorage.getItem(BUDDY_KEY) || "null");
       if (saved && typeof saved === "object") buddyPrefs = { ...buddyPrefs, ...saved };
@@ -2910,12 +2910,13 @@
       buddyPrefs.size = state.buddy.size || buddyPrefs.size;
       buddyPrefs.shell = state.buddy.shell || buddyPrefs.shell;
       buddyPrefs.customColor = state.buddy.customColor || buddyPrefs.customColor;
+      buddyPrefs.hat = state.buddy.hat || buddyPrefs.hat;
     }
 
     function saveBuddyPrefs(syncCloud = false) {
       try { localStorage.setItem(BUDDY_KEY, JSON.stringify(buddyPrefs)); } catch (_) {}
       if (syncCloud) {
-        state.buddy = { size: buddyPrefs.size, shell: buddyPrefs.shell, customColor: buddyPrefs.customColor };
+        state.buddy = { size: buddyPrefs.size, shell: buddyPrefs.shell, customColor: buddyPrefs.customColor, hat: buddyPrefs.hat };
         saveState();
       }
     }
@@ -3124,6 +3125,25 @@
       });
     }
 
+    const hatBtns = dock.querySelectorAll("[data-buddy-hat]");
+    function syncHatBtns() {
+      const h = buddyPrefs.hat || "none";
+      hatBtns.forEach((b) => b.classList.toggle("active", b.dataset.buddyHat === h));
+    }
+    syncHatBtns();
+    hatBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buddyPrefs.hat = btn.dataset.buddyHat || "none";
+        syncHatBtns();
+        saveBuddyPrefs(true);
+        bot.vScaleX += 0.22;
+        bot.vScaleY -= 0.18;
+        bot.happyTimer = 1.2;
+        spawnParticles(10, [pal.sky, pal.amber, pal.sage], 0.9);
+        chime([[659.25, 0, 0.07], [880, 0.05, 0.1]], "triangle", 0.04);
+      });
+    });
+
     sizeBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         applyBuddySize(btn.dataset.buddySize, true);
@@ -3166,8 +3186,10 @@
         if (state.buddy.size) buddyPrefs.size = state.buddy.size;
         if (state.buddy.shell) buddyPrefs.shell = state.buddy.shell;
         if (state.buddy.customColor) buddyPrefs.customColor = state.buddy.customColor;
+        if (state.buddy.hat) buddyPrefs.hat = state.buddy.hat;
         applyBuddySize(buddyPrefs.size, false);
         applyShellColors();
+        syncHatBtns();
       }
     };
     applyBuddySize(buddyPrefs.size, false);
@@ -3260,17 +3282,258 @@
       }
     }
 
+    // ==================== FUN PLAYGROUND: PARTY SWARM, FETCH, SNACKS, FLING & CHAOS ====================
+    let playground = document.getElementById("buddyPlayground");
+    if (!playground) {
+      playground = document.createElement("div");
+      playground.id = "buddyPlayground";
+      playground.className = "buddy-playground";
+      document.body.appendChild(playground);
+    }
+
+    const partyBtn = document.getElementById("buddyPartyBtn");
+    const chaosBtn = document.getElementById("buddyChaosBtn");
+
+    function getDockXY() {
+      const r = dock.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width || size, h: r.height || size };
+    }
+    function setDockXY(x, y) {
+      const w = dock.offsetWidth || size;
+      const h = dock.offsetHeight || size;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 8);
+      const nx = Math.min(Math.max(8, x), maxX);
+      const ny = Math.min(Math.max(8, y), maxY);
+      dock.style.left = nx + "px";
+      dock.style.top = ny + "px";
+      dock.style.right = "auto";
+      dock.style.bottom = "auto";
+      buddyPrefs.left = Math.round(nx);
+      buddyPrefs.top = Math.round(ny);
+      return { x: nx, y: ny, hitX: x <= 8 || x >= maxX, hitY: y <= 8 || y >= maxY };
+    }
+
+    // 1. Fling / Toss Physics
+    const fling = { active: false, vx: 0, vy: 0 };
+
+    // 2. Fetch Ball & Snack Chasing
+    let activeToy = null; // { type: 'ball'|'snack', el, x, y, vx, vy, returnHome: false, origX, origY }
+    function clearToy() {
+      if (activeToy && activeToy.el) activeToy.el.remove();
+      activeToy = null;
+    }
+
+    function launchFetchBall() {
+      clearToy();
+      popover.classList.add("hidden");
+      const pos = getDockXY();
+      const el = document.createElement("div");
+      el.className = "buddy-toy-ball";
+      playground.appendChild(el);
+      const dirX = pos.x > window.innerWidth * 0.5 ? -1 : 1;
+      activeToy = {
+        type: "ball",
+        el,
+        x: pos.x + pos.w * 0.5,
+        y: pos.y + pos.h * 0.35,
+        vx: dirX * (7.5 + Math.random() * 4.5),
+        vy: -(8 + Math.random() * 4),
+        caught: false,
+        origX: pos.x,
+        origY: pos.y,
+        age: 0
+      };
+      chime([[523.25, 0, 0.06], [783.99, 0.05, 0.09]], "sine", 0.045);
+      speechEl.textContent = "Ooh, ball!! Going to get it!";
+    }
+
+    function dropSnack() {
+      clearToy();
+      popover.classList.add("hidden");
+      const pos = getDockXY();
+      const el = document.createElement("div");
+      el.className = "buddy-toy-snack";
+      playground.appendChild(el);
+      const tx = 80 + Math.random() * Math.max(120, window.innerWidth - 180);
+      const ty = 110 + Math.random() * Math.max(120, window.innerHeight - 220);
+      el.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
+      activeToy = {
+        type: "snack",
+        el,
+        x: tx,
+        y: ty,
+        vx: 0,
+        vy: 0,
+        caught: false,
+        origX: pos.x,
+        origY: pos.y,
+        age: 0
+      };
+      chime([[659.25, 0, 0.07], [880, 0.06, 0.1]], "triangle", 0.045);
+      speechEl.textContent = "SNACK DETECTED! Zooming over!";
+    }
+
+    // 3. Party / Swarm Mode (4 bouncing mini buddies that chat with each other!)
+    let swarmBots = [];
+    let swarmTimer = null;
+    const SWARM_LINES = ["Hey!", "Weee!", "Bounce!", "Coffee?", "Nice hat!", "Party!", "Hi Doug!", "Zoom!"];
+    const SWARM_COLORS = ["#155ea8", "#0f7a53", "#c25115", "#1e3a5f", "#b45309", "#0f766e"];
+
+    function buildMiniBuddySvg(color) {
+      return `<svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+        <line x1="32" y1="12" x2="32" y2="5" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="32" cy="4" r="3" fill="${color}"/>
+        <rect x="12" y="13" width="40" height="37" rx="16" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+        <rect x="18" y="21" width="28" height="20" rx="8" fill="#0f172a"/>
+        <circle cx="26" cy="30" r="3" fill="#38bdf8"/>
+        <circle cx="38" cy="30" r="3" fill="#38bdf8"/>
+        <path d="M28 36 Q32 40 36 36" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    function stopPartyMode() {
+      swarmBots.forEach((b) => b.el.remove());
+      swarmBots = [];
+      if (swarmTimer) { clearTimeout(swarmTimer); swarmTimer = null; }
+      if (partyBtn) {
+        partyBtn.classList.remove("active");
+        partyBtn.textContent = "Party Swarm";
+      }
+    }
+
+    function startPartyMode() {
+      if (swarmBots.length) {
+        stopPartyMode();
+        speechEl.textContent = "Party wrapped up! Back to peaceful orbiting.";
+        return;
+      }
+      popover.classList.add("hidden");
+      if (partyBtn) {
+        partyBtn.classList.add("active");
+        partyBtn.textContent = "End Party";
+      }
+      const pos = getDockXY();
+      for (let i = 0; i < 4; i++) {
+        const el = document.createElement("div");
+        el.className = "buddy-swarm-bot";
+        const col = SWARM_COLORS[(i + Math.floor(Math.random() * SWARM_COLORS.length)) % SWARM_COLORS.length];
+        el.innerHTML = buildMiniBuddySvg(col) + `<div class="buddy-swarm-chat hidden"></div>`;
+        playground.appendChild(el);
+        const angle = (Math.PI * 2 * i) / 4 + 0.4;
+        swarmBots.push({
+          el,
+          chatEl: el.querySelector(".buddy-swarm-chat"),
+          x: pos.x + 12,
+          y: pos.y + 12,
+          vx: Math.cos(angle) * (3.6 + Math.random() * 2.4),
+          vy: Math.sin(angle) * (3.6 + Math.random() * 2.4) - 2,
+          chatCooldown: 1 + Math.random() * 2.5,
+          chatTimer: 0
+        });
+      }
+      setMood("celebrate", "PARTY SWARM ACTIVATED! Watch the mini buddies bounce & chat!");
+      swarmTimer = setTimeout(() => {
+        stopPartyMode();
+      }, 20000);
+    }
+
+    // 4. Harmless Chaos Mode (cursor chasing, fading footprints & silly meme sticky notes!)
+    let chaosActive = false;
+    let chaosNextAction = 2.0;
+    let chaosStepDist = 0;
+    let chaosModePhase = "wander"; // 'wander' | 'stalk'
+    let chaosTarget = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
+    const CHAOS_MEMES = [
+      "I reorganized your desktop. (Just kidding.)",
+      "Hydration check! Take a sip of water.",
+      "This dashboard is 10/10. Would bounce again.",
+      "Vibe check complete: Immaculate.",
+      "Don't mind me, just tracking footprints.",
+      "Who needs coffee when you have a floating robot?"
+    ];
+
+    function dropFootprint(x, y) {
+      const fp = document.createElement("div");
+      fp.className = "buddy-footprint";
+      fp.style.left = Math.round(x) + "px";
+      fp.style.top = Math.round(y) + "px";
+      playground.appendChild(fp);
+      requestAnimationFrame(() => fp.classList.add("fade"));
+      setTimeout(() => fp.remove(), 4300);
+    }
+
+    function spawnChaosMeme() {
+      if (playground.querySelectorAll(".buddy-meme-note").length >= 2) return;
+      const note = document.createElement("div");
+      note.className = "buddy-meme-note";
+      const fromRight = Math.random() > 0.5;
+      const topPx = 110 + Math.random() * Math.max(120, window.innerHeight - 280);
+      note.style.top = Math.round(topPx) + "px";
+      if (fromRight) {
+        note.style.right = "22px";
+        note.style.transform = "translateX(260px) rotate(2deg)";
+      } else {
+        note.style.left = "22px";
+        note.style.transform = "translateX(-260px) rotate(-2deg)";
+      }
+      const text = CHAOS_MEMES[Math.floor(Math.random() * CHAOS_MEMES.length)];
+      note.innerHTML = `
+        <div class="buddy-meme-head">
+          <span>Buddy Note</span>
+          <button type="button" class="buddy-meme-close" aria-label="Dismiss">&times;</button>
+        </div>
+        <p class="buddy-meme-body">${text}</p>
+      `;
+      note.querySelector(".buddy-meme-close").onclick = () => note.remove();
+      playground.appendChild(note);
+      requestAnimationFrame(() => {
+        note.style.transform = fromRight ? "translateX(0) rotate(1.2deg)" : "translateX(0) rotate(-1.2deg)";
+      });
+      chime([[587.33, 0, 0.06], [783.99, 0.05, 0.08]], "sine", 0.035);
+      setTimeout(() => {
+        if (!note.isConnected) return;
+        note.style.opacity = "0";
+        setTimeout(() => note.remove(), 400);
+      }, 9500);
+    }
+
+    function setChaos(on) {
+      chaosActive = Boolean(on);
+      if (chaosBtn) {
+        chaosBtn.classList.toggle("active", chaosActive);
+        chaosBtn.textContent = chaosActive ? "Chaos: On" : "Chaos: Off";
+      }
+      if (!chaosActive) {
+        playground.querySelectorAll(".buddy-meme-note, .buddy-footprint").forEach((n) => n.remove());
+        speechEl.textContent = "Chaos mode off! Back to being a polite little assistant.";
+      } else {
+        popover.classList.add("hidden");
+        chaosNextAction = 1.6;
+        chaosModePhase = "stalk";
+        showToast("Chaos Mode ON — Buddy is loose! Click Buddy anytime to turn it off.");
+        chime([[523.25, 0, 0.07], [659.25, 0.06, 0.07], [783.99, 0.12, 0.1]], "triangle", 0.045);
+      }
+    }
+
     // Wire popover buttons
     actionBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const act = btn.dataset.buddyAction;
         if (act === "tuck") {
+          stopPartyMode();
+          setChaos(false);
+          clearToy();
           buddyPrefs.minimized = true;
           saveBuddyPrefs();
           applyMinimized();
           showToast("Buddy tucked into the corner — click 'Buddy' anytime to bring back.");
           return;
         }
+        if (act === "party") { startPartyMode(); return; }
+        if (act === "fetch") { launchFetchBall(); return; }
+        if (act === "snack") { dropSnack(); return; }
+        if (act === "chaos") { setChaos(!chaosActive); return; }
         setMood(act);
       });
     });
@@ -3285,14 +3548,20 @@
       setMood("wave", "Back in orbit! Ready whenever you are.");
     });
 
-    // Click vs. Drag handling on the floating buddy
+    // Click vs. Drag + Fling handling on the floating buddy
     let dragState = null;
     stageBtn.addEventListener("pointerdown", (e) => {
+      fling.active = false;
       const rect = dock.getBoundingClientRect();
       dragState = {
         id: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        lastT: performance.now(),
+        vx: 0,
+        vy: 0,
         origLeft: rect.left,
         origTop: rect.top,
         moved: false
@@ -3304,33 +3573,46 @@
       if (!dragState || e.pointerId !== dragState.id) return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
+      const nowT = performance.now();
+      const dtMs = Math.max(8, nowT - dragState.lastT);
+      dragState.vx = ((e.clientX - dragState.lastX) / dtMs) * 16;
+      dragState.vy = ((e.clientY - dragState.lastY) / dtMs) * 16;
+      dragState.lastX = e.clientX;
+      dragState.lastY = e.clientY;
+      dragState.lastT = nowT;
+
       if (!dragState.moved && Math.hypot(dx, dy) > 6) {
         dragState.moved = true;
         popover.classList.add("hidden");
       }
       if (dragState.moved) {
-        const maxLeft = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
-        const maxTop = Math.max(8, window.innerHeight - dock.offsetHeight - 8);
-        const nextLeft = Math.min(Math.max(8, dragState.origLeft + dx), maxLeft);
-        const nextTop = Math.min(Math.max(8, dragState.origTop + dy), maxTop);
-        dock.style.left = nextLeft + "px";
-        dock.style.top = nextTop + "px";
-        dock.style.right = "auto";
-        dock.style.bottom = "auto";
-        buddyPrefs.left = Math.round(nextLeft);
-        buddyPrefs.top = Math.round(nextTop);
+        setDockXY(dragState.origLeft + dx, dragState.origTop + dy);
       }
     });
 
     stageBtn.addEventListener("pointerup", (e) => {
       if (!dragState || e.pointerId !== dragState.id) return;
       const wasDrag = dragState.moved;
+      const releaseVx = dragState.vx;
+      const releaseVy = dragState.vy;
       dragState = null;
       if (wasDrag) {
-        saveBuddyPrefs();
-        bot.vScaleX += 0.16;
-        bot.vScaleY -= 0.14;
-        spawnParticles(8, [pal.sky, pal.teal], 0.8);
+        const speed = Math.hypot(releaseVx, releaseVy);
+        if (speed > 4.5) {
+          // Fling Buddy across the screen to bounce off edges!
+          fling.active = true;
+          fling.vx = Math.max(-28, Math.min(28, releaseVx * 1.15));
+          fling.vy = Math.max(-28, Math.min(28, releaseVy * 1.15));
+          bot.spinVel = (releaseVx >= 0 ? 1 : -1) * 0.32;
+          bot.happyTimer = 1.6;
+          spawnParticles(12, [pal.sky, pal.amber, pal.teal], 1.1);
+          chime([[587.33, 0, 0.06], [880, 0.04, 0.09]], "triangle", 0.045);
+        } else {
+          saveBuddyPrefs();
+          bot.vScaleX += 0.16;
+          bot.vScaleY -= 0.14;
+          spawnParticles(8, [pal.sky, pal.teal], 0.8);
+        }
       } else {
         // Friendly boop + toggle popover with fresh briefing
         bot.boops += 1;
@@ -3408,6 +3690,163 @@
         bot.spinAngle += bot.spinVel;
         bot.spinVel *= 0.9;
         if (Math.abs(bot.spinVel) < 0.005) bot.spinAngle *= 0.84;
+
+        // Step Fling / Fetch / Chaos / Swarm physics
+        if (fling.active && !dragState) {
+          const cur = getDockXY();
+          const res = setDockXY(cur.x + fling.vx, cur.y + fling.vy);
+          if (res.hitX) {
+            fling.vx = -fling.vx * 0.78;
+            bot.vScaleX = -0.26;
+            bot.vScaleY = 0.24;
+            spawnParticles(8, [pal.sky, pal.amber], 0.9);
+            chime([[440, 0, 0.05]], "sine", 0.03);
+          }
+          if (res.hitY) {
+            fling.vy = -fling.vy * 0.78;
+            bot.vScaleX = 0.26;
+            bot.vScaleY = -0.24;
+            spawnParticles(8, [pal.sky, pal.amber], 0.9);
+            chime([[523.25, 0, 0.05]], "sine", 0.03);
+          }
+          fling.vx *= 0.962;
+          fling.vy *= 0.962;
+          if (Math.hypot(fling.vx, fling.vy) < 0.45) {
+            fling.active = false;
+            saveBuddyPrefs();
+          }
+        }
+
+        if (activeToy && !dragState) {
+          activeToy.age += dt;
+          if (activeToy.type === "ball" && !activeToy.caught) {
+            activeToy.vy += 0.34;
+            activeToy.x += activeToy.vx;
+            activeToy.y += activeToy.vy;
+            const maxBx = window.innerWidth - 32;
+            const maxBy = window.innerHeight - 32;
+            if (activeToy.x < 10) { activeToy.x = 10; activeToy.vx = -activeToy.vx * 0.82; }
+            if (activeToy.x > maxBx) { activeToy.x = maxBx; activeToy.vx = -activeToy.vx * 0.82; }
+            if (activeToy.y < 10) { activeToy.y = 10; activeToy.vy = -activeToy.vy * 0.82; }
+            if (activeToy.y > maxBy) {
+              activeToy.y = maxBy;
+              activeToy.vy = -activeToy.vy * 0.76;
+              activeToy.vx *= 0.94;
+            }
+            activeToy.el.style.transform = `translate(${Math.round(activeToy.x)}px, ${Math.round(activeToy.y)}px)`;
+          }
+
+          const cur = getDockXY();
+          const cxB = cur.x + cur.w * 0.5;
+          const cyB = cur.y + cur.h * 0.5;
+          const tx = activeToy.caught ? activeToy.origX + cur.w * 0.5 : activeToy.x + 12;
+          const ty = activeToy.caught ? activeToy.origY + cur.h * 0.5 : activeToy.y + 12;
+          const ddx = tx - cxB;
+          const ddy = ty - cyB;
+          const dDist = Math.hypot(ddx, ddy) || 1;
+          const chaseSpd = activeToy.type === "ball" ? 8.2 : 6.4;
+          setDockXY(cur.x + (ddx / dDist) * Math.min(chaseSpd, dDist), cur.y + (ddy / dDist) * Math.min(chaseSpd, dDist));
+
+          if (!activeToy.caught && dDist < 34 && activeToy.age > 0.3) {
+            if (activeToy.type === "snack") {
+              bot.happyTimer = 2.2;
+              bot.vScaleX = 0.3;
+              bot.vScaleY = -0.26;
+              spawnParticles(18, [pal.amber, pal.sage, pal.peach], 1.15);
+              chime([[523.25, 0, 0.06], [659.25, 0.05, 0.06], [783.99, 0.1, 0.12]], "triangle", 0.045);
+              clearToy();
+              saveBuddyPrefs();
+              showToast("Buddy chomped the snack! Energy restored.");
+            } else {
+              activeToy.caught = true;
+              activeToy.el.remove();
+              bot.happyTimer = 2.0;
+              bot.spinVel = 0.3;
+              spawnParticles(16, [pal.sky, pal.sage, pal.amber], 1.1);
+              chime([[659.25, 0, 0.07], [880, 0.06, 0.12]], "triangle", 0.045);
+            }
+          } else if (activeToy.caught && dDist < 16) {
+            clearToy();
+            saveBuddyPrefs();
+            showToast("Buddy brought the ball back!");
+          }
+        }
+
+        if (chaosActive && !dragState && !activeToy && !fling.active) {
+          chaosNextAction -= dt;
+          if (chaosNextAction <= 0) {
+            const roll = Math.random();
+            if (roll < 0.38) {
+              spawnChaosMeme();
+              chaosModePhase = "wander";
+              chaosTarget = {
+                x: 40 + Math.random() * Math.max(100, window.innerWidth - 160),
+                y: 90 + Math.random() * Math.max(100, window.innerHeight - 200)
+              };
+            } else if (roll < 0.72) {
+              chaosModePhase = "stalk";
+            } else {
+              chaosModePhase = "wander";
+              chaosTarget = {
+                x: 40 + Math.random() * Math.max(100, window.innerWidth - 160),
+                y: 90 + Math.random() * Math.max(100, window.innerHeight - 200)
+              };
+            }
+            chaosNextAction = 3.2 + Math.random() * 2.8;
+          }
+          const cur = getDockXY();
+          const goalX = chaosModePhase === "stalk" && mouse.active ? mouse.x - cur.w * 0.5 + 32 : chaosTarget.x;
+          const goalY = chaosModePhase === "stalk" && mouse.active ? mouse.y - cur.h * 0.5 + 24 : chaosTarget.y;
+          const cdx = goalX - cur.x;
+          const cdy = goalY - cur.y;
+          const cDist = Math.hypot(cdx, cdy) || 1;
+          if (cDist > 8) {
+            const step = Math.min(3.4, cDist * 0.08);
+            const moved = setDockXY(cur.x + (cdx / cDist) * step, cur.y + (cdy / cDist) * step);
+            chaosStepDist += step;
+            if (chaosStepDist > 34) {
+              chaosStepDist = 0;
+              dropFootprint(moved.x + cur.w * 0.5 - 7, moved.y + cur.h - 10);
+            }
+          }
+        }
+
+        if (swarmBots.length) {
+          const maxSx = Math.max(40, window.innerWidth - 62);
+          const maxSy = Math.max(40, window.innerHeight - 62);
+          for (let i = 0; i < swarmBots.length; i++) {
+            const sb = swarmBots[i];
+            sb.x += sb.vx;
+            sb.y += sb.vy;
+            if (sb.x < 6) { sb.x = 6; sb.vx = Math.abs(sb.vx); }
+            if (sb.x > maxSx) { sb.x = maxSx; sb.vx = -Math.abs(sb.vx); }
+            if (sb.y < 6) { sb.y = 6; sb.vy = Math.abs(sb.vy); }
+            if (sb.y > maxSy) { sb.y = maxSy; sb.vy = -Math.abs(sb.vy); }
+            // Bounce mini-buddies off each other
+            for (let j = i + 1; j < swarmBots.length; j++) {
+              const ob = swarmBots[j];
+              const bdx = ob.x - sb.x;
+              const bdy = ob.y - sb.y;
+              if (Math.hypot(bdx, bdy) < 52) {
+                const tvx = sb.vx; const tvy = sb.vy;
+                sb.vx = ob.vx; sb.vy = ob.vy;
+                ob.vx = tvx; ob.vy = tvy;
+              }
+            }
+            sb.el.style.transform = `translate(${Math.round(sb.x)}px, ${Math.round(sb.y)}px)`;
+            sb.chatCooldown -= dt;
+            if (sb.chatCooldown <= 0) {
+              sb.chatEl.textContent = SWARM_LINES[Math.floor(Math.random() * SWARM_LINES.length)];
+              sb.chatEl.classList.remove("hidden");
+              sb.chatTimer = 2.0;
+              sb.chatCooldown = 3.2 + Math.random() * 3.5;
+            }
+            if (sb.chatTimer > 0) {
+              sb.chatTimer -= dt;
+              if (sb.chatTimer <= 0) sb.chatEl.classList.add("hidden");
+            }
+          }
+        }
 
         // Global mouse eye-tracking relative to buddy's screen center
         const rect = stageBtn.getBoundingClientRect();
@@ -3580,6 +4019,122 @@
           ctx.stroke();
         }
         ctx.restore();
+
+        // Seasonal & Fun Accessories (Shades, Santa Hat, Party Hat, Crown, Hockey Helmet, Top Hat)
+        const hat = buddyPrefs.hat || "none";
+        if (hat === "shades") {
+          ctx.save();
+          ctx.translate(bot.eyeX * 0.75, bot.eyeY * 0.75);
+          ctx.fillStyle = "#0b111a";
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.4;
+          roundRectPath(-16.5, -7.2, 14.5, 9.2, 3);
+          ctx.fill(); ctx.stroke();
+          roundRectPath(2, -7.2, 14.5, 9.2, 3);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-2, -4);
+          ctx.lineTo(2, -4);
+          ctx.stroke();
+          // Lens glint
+          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-13.5, -5.2); ctx.lineTo(-10.5, -1.2);
+          ctx.moveTo(5, -5.2); ctx.lineTo(8, -1.2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (hat === "santa") {
+          ctx.save();
+          const pomBob = Math.sin(bot.time * 5.2) * 1.8;
+          ctx.fillStyle = "#c81e1e";
+          ctx.beginPath();
+          ctx.moveTo(-21, -21);
+          ctx.quadraticCurveTo(-2, -44, 18, -32 + pomBob);
+          ctx.lineTo(20, -21);
+          ctx.closePath();
+          ctx.fill();
+          // Fluffy white brim
+          ctx.fillStyle = "#f8fafc";
+          roundRectPath(-23, -24.5, 46, 7, 3.5);
+          ctx.fill();
+          // Pom-pom
+          ctx.beginPath();
+          ctx.arc(20, -31 + pomBob, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (hat === "party") {
+          ctx.save();
+          ctx.fillStyle = "#0f766e";
+          ctx.beginPath();
+          ctx.moveTo(-14, -22);
+          ctx.lineTo(0, -45);
+          ctx.lineTo(14, -22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-9, -29); ctx.lineTo(9, -29);
+          ctx.moveTo(-5, -36); ctx.lineTo(5, -36);
+          ctx.stroke();
+          drawStar(0, -45, 5, 2.2, "#fbbf24");
+          ctx.restore();
+        } else if (hat === "crown") {
+          ctx.save();
+          ctx.fillStyle = "#eab308";
+          ctx.strokeStyle = "#a16207";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-15, -22);
+          ctx.lineTo(-17, -36);
+          ctx.lineTo(-7, -29);
+          ctx.lineTo(0, -40);
+          ctx.lineTo(7, -29);
+          ctx.lineTo(17, -36);
+          ctx.lineTo(15, -22);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath();
+          ctx.arc(0, -27, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (hat === "hockey") {
+          ctx.save();
+          ctx.fillStyle = "#182a35";
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, -14, 24.5, Math.PI, 0);
+          ctx.lineTo(24.5, -10);
+          ctx.lineTo(-24.5, -10);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Cage visor bars
+          ctx.strokeStyle = "rgba(226,232,240,0.75)";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-18, -8); ctx.lineTo(18, -8);
+          ctx.moveTo(-17, -1); ctx.lineTo(17, -1);
+          ctx.moveTo(-15, 6); ctx.lineTo(15, 6);
+          ctx.moveTo(-8, -11); ctx.lineTo(-8, 8);
+          ctx.moveTo(0, -11); ctx.lineTo(0, 9);
+          ctx.moveTo(8, -11); ctx.lineTo(8, 8);
+          ctx.stroke();
+          ctx.restore();
+        } else if (hat === "tophat") {
+          ctx.save();
+          ctx.fillStyle = "#18222c";
+          roundRectPath(-24, -24, 48, 4.5, 2);
+          ctx.fill();
+          roundRectPath(-14, -44, 28, 21, 3);
+          ctx.fill();
+          ctx.fillStyle = "#b45309";
+          ctx.fillRect(-14, -28.5, 28, 3.6);
+          ctx.restore();
+        }
+
         ctx.restore(); // end body
 
         // Orbiting satellite in front
