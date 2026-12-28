@@ -48,6 +48,7 @@
   ];
 
   const DEFAULT_LINKS = [
+    { label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" },
     { label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" },
     { label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" },
     { label: "Gmail", url: "https://mail.google.com" },
@@ -227,12 +228,15 @@
           parking: merged.daily.parking || []
         };
       }
-      // Ensure SubTracker & PuzzleSwap shortcuts are present
+      // Ensure HyperEyz, SubTracker & PuzzleSwap shortcuts are present
       if (!merged.links.some((l) => l && l.label === "PuzzleSwap")) {
         merged.links.unshift({ label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" });
       }
       if (!merged.links.some((l) => l && l.label === "SubTracker")) {
         merged.links.unshift({ label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" });
+      }
+      if (!merged.links.some((l) => l && l.label === "HyperEyz")) {
+        merged.links.unshift({ label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" });
       }
       // Ensure gameday is placed cleanly at top if missing from older saved layouts
       if (!merged.layoutOrder.includes("gameday")) {
@@ -2245,6 +2249,9 @@
     }
     if (!merged.links.some((l) => l && l.label === "SubTracker")) {
       merged.links.unshift({ label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" });
+    }
+    if (!merged.links.some((l) => l && l.label === "HyperEyz")) {
+      merged.links.unshift({ label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" });
     }
     if (!Array.isArray(merged.layoutOrder)) merged.layoutOrder = [...base.layoutOrder];
     if (!merged.layoutOrder.includes("gameday")) {
