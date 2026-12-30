@@ -190,6 +190,7 @@
         <button class="filter-pill" data-filter="wellness">Calcium &amp; Health</button>
         <button class="filter-pill" data-filter="markets">Markets</button>
         <button class="filter-pill" data-filter="focus">Focus</button>
+        <button class="filter-pill" data-filter="stillform">StillForm</button>
       </nav>
     </section>
 
@@ -204,6 +205,23 @@
       <span>Drag any pill box onto another (or use <strong>← →</strong> and width pills <strong>⅛ / ¼ / ⅓ / ½ / ⅔ / Full</strong>) to arrange your page.</span>
       <button type="button" class="pill-btn-solid" id="arrangeDoneBtn">Done</button>
     </div>
+
+    <!-- Embedded StillForm Studio Tab Panel -->
+    <section class="stillform-tab-panel hidden" id="stillformTabPanel" aria-label="StillForm Exercise Studio" style="margin: 12px 0 24px; background: var(--surface-solid, #fcfaf6); border: 1px solid var(--border, #e2d9cb); border-radius: 14px; overflow: hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border, #e2d9cb);flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:700;font-size:0.95rem;">StillForm</span>
+          <span style="font-size:0.8rem;opacity:0.7;">Meditation · Stretching · Pilates · Basic Barbell · Bowflex Bike</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a class="pill-action" href="https://douglasmcculloch-debug.github.io/stillform/" target="_blank" rel="noopener">Open Full Screen &#8599;</a>
+          <button type="button" class="mini-pill" id="stillformBackToCanvasBtn">Back to Zones</button>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:calc(100vh - 210px);min-height:620px;background:#f5f0e8;">
+        <iframe id="stillformEmbedFrame" title="StillForm Exercise Studio" style="width:100%;height:100%;border:0;display:block;" loading="lazy"></iframe>
+      </div>
+    </section>
 
     <!-- Main Modular Pill Zone Grid -->
     <main class="dashboard-grid" id="dashboardGrid">
@@ -323,6 +341,31 @@
 
         <ul class="renewals-list" id="renewalsList"></ul>
         <p class="zone-footnote" id="renewalsUpdated">Live from SubTracker cloud</p>
+      </article>
+
+      <!-- ZONE: This Week on the Homestead (Compact live tile from SeasonKeeper Supabase) -->
+      <article class="zone-pill span-3" data-zone="homestead" data-category="daily" draggable="false">
+        <div class="zone-header">
+          <span class="zone-tag tag-sage">
+            <span class="zone-dot"></span>
+            This Week on the Homestead
+          </span>
+          <a class="pill-action" href="http://localhost:8790/" target="_blank" rel="noopener">SeasonKeeper →</a>
+        </div>
+
+        <div class="renewals-summary-pill calm" id="homesteadSummaryPill">
+          <span>Loading SeasonKeeper tasks…</span>
+          <span class="renewals-total-amt" id="homesteadCountAmt"></span>
+        </div>
+
+        <div class="tab-pills" id="homesteadWindowTabs">
+          <button class="mini-pill active" data-home-window="7">7 Days</button>
+          <button class="mini-pill" data-home-window="14">14 Days</button>
+          <button class="mini-pill" data-home-window="overdue">Overdue</button>
+        </div>
+
+        <ul class="renewals-list" id="homesteadList"></ul>
+        <p class="zone-footnote" id="homesteadUpdated">Live compact sync from SeasonKeeper</p>
       </article>
 
       <!-- ZONE: Calcium Tracker (1,200 mg) -->
@@ -742,7 +785,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=13"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>

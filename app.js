@@ -17,6 +17,8 @@
 
   let currentUser = null;
   let renewalsData = [];
+  let homesteadData = [];
+  let homesteadUpdatedAt = null;
   let punchListItems = [];
   let editingPunchId = null;
   let cloudSaveTimer = null;
@@ -51,6 +53,8 @@
     { label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" },
     { label: "SubTracker", url: "https://douglasmcculloch-debug.github.io/subtracker/" },
     { label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" },
+    { label: "SeasonKeeper", url: "http://localhost:8790/" },
+    { label: "StillForm", url: "https://douglasmcculloch-debug.github.io/stillform/" },
     { label: "Google Keep", url: "https://keep.google.com/" },
     { label: "Gmail", url: "https://mail.google.com" },
     { label: "Calendar", url: "https://calendar.google.com" },
@@ -66,6 +70,7 @@
     { id: "weather", title: "Local Weather", span: "span-3" },
     { id: "calendar", title: "Calendar at a Glance", span: "span-3" },
     { id: "renewals", title: "Renewals Due Soon", span: "span-3" },
+    { id: "homestead", title: "This Week on the Homestead", span: "span-3" },
     { id: "calcium", title: "Calcium Tracker (1,200 mg)", span: "span-3" },
     { id: "punchlist", title: "Punch List", span: "span-4" },
     { id: "emails", title: "Daily Emails", span: "span-4" },
@@ -77,12 +82,13 @@
   const LAYOUT_PRESETS = {
     glance: {
       density: "glance",
-      order: ["gameday", "weather", "calendar", "renewals", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
       spans: {
         gameday: "span-12",
         weather: "span-3",
         calendar: "span-3",
         renewals: "span-3",
+        homestead: "span-3",
         calcium: "span-3",
         punchlist: "span-4",
         emails: "span-4",
@@ -153,6 +159,7 @@
     emailTab: "all",
     calendarFilter: "all",
     renewalsWindow: "30",
+    homesteadWindow: "7",
     gameDayFilter: "all",
     gameDayCollapsed: false,
     punchFilter: "open",
@@ -229,9 +236,15 @@
           parking: merged.daily.parking || []
         };
       }
-      // Ensure HyperEyz, SubTracker, PuzzleSwap & Google Keep shortcuts are present
+      // Ensure HyperEyz, SubTracker, PuzzleSwap, SeasonKeeper & Google Keep shortcuts are present
       if (!merged.links.some((l) => l && (l.label === "Google Keep" || (l.url && l.url.includes("keep.google.com"))))) {
         merged.links.unshift({ label: "Google Keep", url: "https://keep.google.com/" });
+      }
+      if (!merged.links.some((l) => l && l.label === "StillForm")) {
+      merged.links.unshift({ label: "StillForm", url: "https://douglasmcculloch-debug.github.io/stillform/" });
+    }
+    if (!merged.links.some((l) => l && l.label === "SeasonKeeper")) {
+        merged.links.unshift({ label: "SeasonKeeper", url: "http://localhost:8790/" });
       }
       if (!merged.links.some((l) => l && l.label === "PuzzleSwap")) {
         merged.links.unshift({ label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" });
@@ -254,6 +267,11 @@
         const calIdx = merged.layoutOrder.indexOf("calendar");
         if (calIdx !== -1) merged.layoutOrder.splice(calIdx + 1, 0, "renewals");
         else merged.layoutOrder.push("renewals");
+      }
+      if (!merged.layoutOrder.includes("homestead")) {
+        const renIdx = merged.layoutOrder.indexOf("renewals");
+        if (renIdx !== -1) merged.layoutOrder.splice(renIdx + 1, 0, "homestead");
+        else merged.layoutOrder.push("homestead");
       }
       // Ensure punchlist is placed cleanly if missing from older saved layouts
       if (!merged.layoutOrder.includes("punchlist")) {
@@ -718,10 +736,24 @@
         b.classList.toggle("active", b.dataset.spanBtn === span);
       });
 
+      const isStillformTab = state.activeFilter === "stillform";
+      const gridEl = document.getElementById("dashboardGrid");
+      const sfPanel = document.getElementById("stillformTabPanel");
+      if (gridEl) gridEl.classList.toggle("hidden", isStillformTab);
+      if (sfPanel) {
+        sfPanel.classList.toggle("hidden", !isStillformTab);
+        if (isStillformTab) {
+          const frame = document.getElementById("stillformEmbedFrame");
+          if (frame && !frame.getAttribute("src")) {
+            frame.setAttribute("src", "https://douglasmcculloch-debug.github.io/stillform/");
+          }
+        }
+      }
+
       const isHiddenByUser = state.hiddenZones.includes(zoneId);
       const cat = card.getAttribute("data-category");
       const matchesFilter = state.activeFilter === "all" || state.activeFilter === cat;
-      card.classList.toggle("hidden-zone", isHiddenByUser || !matchesFilter);
+      card.classList.toggle("hidden-zone", isStillformTab || isHiddenByUser || !matchesFilter);
     });
 
     document.querySelectorAll("#zoneFilterPills .filter-pill").forEach((btn) => {
@@ -835,7 +867,7 @@
   }
 
   async function fetchLiveWeather(force = false) {
-    const loc = state.weatherLoc || dataRef.location || { name: "Brewster, NY", lat: 41.3973, lon: -73.6171 };
+    const loc = state.weatherLoc || dataRef.location || { name: "South Kent, CT (06785)", lat: 41.7037, lon: -73.4478 };
     if (!force && Date.now() - lastWeatherFetch < WEATHER_REFRESH_MS && lastWeatherFetch > 0) return;
 
     try {
@@ -1956,6 +1988,96 @@
     }
   }
 
+  /* ---------------- This Week on the Homestead (SeasonKeeper Compact Tile) ---------------- */
+  function renderHomestead() {
+    const list = document.getElementById("homesteadList");
+    const pill = document.getElementById("homesteadSummaryPill");
+    const updated = document.getElementById("homesteadUpdated");
+    if (!list || !pill) return;
+
+    const win = state.homesteadWindow || "7";
+    document.querySelectorAll("#homesteadWindowTabs .mini-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.homeWindow === win);
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const enriched = (homesteadData || [])
+      .map((item) => {
+        if (!item || !item.dueDate) return null;
+        const [y, m, d] = String(item.dueDate).split("-").map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1);
+        const daysUntil = Math.round((dt - today) / 86400000);
+        return { ...item, dueDateObj: dt, daysUntil };
+      })
+      .filter(Boolean);
+
+    const filtered = enriched
+      .filter((it) => {
+        if (win === "overdue") return it.daysUntil < 0;
+        const maxDays = Number(win) || 7;
+        return it.daysUntil <= maxDays;
+      })
+      .sort((a, b) => a.daysUntil - b.daysUntil);
+
+    const overdueCount = enriched.filter((it) => it.daysUntil < 0).length;
+
+    pill.classList.remove("urgent", "calm");
+    if (!filtered.length) {
+      pill.classList.add("calm");
+      pill.innerHTML = `<span>Homestead all clear in this window</span><span class="renewals-total-amt">0</span>`;
+    } else {
+      if (overdueCount > 0) pill.classList.add("urgent");
+      const label = win === "overdue" ? "overdue tasks" : `due within ${win}d`;
+      const overNote = win !== "overdue" && overdueCount > 0 ? ` · ${overdueCount} overdue` : "";
+      pill.innerHTML = `<span>${filtered.length} ${label}${overNote}</span><span class="renewals-total-amt">${filtered.length}</span>`;
+    }
+
+    list.innerHTML = "";
+    if (!filtered.length) {
+      const li = document.createElement("li");
+      li.className = "renewal-empty";
+      li.textContent = "No chores, garden tasks, or tractor service due in this window.";
+      list.appendChild(li);
+    } else {
+      filtered.slice(0, 6).forEach((it) => {
+        const li = document.createElement("li");
+        const isUrgent = it.daysUntil <= 2;
+        li.className = "renewal-item" + (isUrgent ? " due-urgent" : "");
+        const badgeTxt =
+          it.daysUntil < 0 ? `${Math.abs(it.daysUntil)}d overdue` :
+          it.daysUntil === 0 ? "Today" :
+          it.daysUntil === 1 ? "Tomorrow" :
+          `In ${it.daysUntil}d`;
+        const kindLabel =
+          it.kind === "maintenance" ? "Machinery" :
+          it.kind === "livestock" ? "Livestock" :
+          it.kind === "garden" ? "Garden" : "Chore";
+        const dateShort = it.dueDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        li.innerHTML = `
+          <div class="renewal-main">
+            <div class="renewal-name" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
+            <div class="renewal-meta">
+              <span class="renewal-cat">${kindLabel}</span>
+              <span>${escapeHtml(it.context || dateShort)}</span>
+            </div>
+          </div>
+          <div class="renewal-right">
+            <span class="renewal-due-badge ${isUrgent ? "urgent" : ""}">${escapeHtml(badgeTxt)}</span>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    if (updated) {
+      updated.textContent = homesteadUpdatedAt
+        ? `Live from SeasonKeeper · ${formatSyncTime(homesteadUpdatedAt)}`
+        : "Sign in to SeasonKeeper Cloud Sync to populate";
+    }
+  }
+
   /* ---------------- Punch List (Cloud-Synced Random Notes + Priority) ---------------- */
   const PRI_RANK = { high: 0, medium: 1, low: 2 };
   const PRI_CYCLE = { high: "medium", medium: "low", low: "high" };
@@ -2285,6 +2407,12 @@
     if (!merged.links.some((l) => l && (l.label === "Google Keep" || (l.url && l.url.includes("keep.google.com"))))) {
       merged.links.unshift({ label: "Google Keep", url: "https://keep.google.com/" });
     }
+    if (!merged.links.some((l) => l && l.label === "StillForm")) {
+      merged.links.unshift({ label: "StillForm", url: "https://douglasmcculloch-debug.github.io/stillform/" });
+    }
+    if (!merged.links.some((l) => l && l.label === "SeasonKeeper")) {
+      merged.links.unshift({ label: "SeasonKeeper", url: "http://localhost:8790/" });
+    }
     if (!merged.links.some((l) => l && l.label === "PuzzleSwap")) {
       merged.links.unshift({ label: "PuzzleSwap", url: "https://douglasmcculloch-debug.github.io/puzzleswap/" });
     }
@@ -2302,6 +2430,11 @@
       const ci = merged.layoutOrder.indexOf("calendar");
       if (ci !== -1) merged.layoutOrder.splice(ci + 1, 0, "renewals");
       else merged.layoutOrder.push("renewals");
+    }
+    if (!merged.layoutOrder.includes("homestead")) {
+      const ri = merged.layoutOrder.indexOf("renewals");
+      if (ri !== -1) merged.layoutOrder.splice(ri + 1, 0, "homestead");
+      else merged.layoutOrder.push("homestead");
     }
     if (!merged.layoutOrder.includes("punchlist")) {
       const calcIdx = merged.layoutOrder.indexOf("calcium");
@@ -2369,6 +2502,28 @@
     }
   }
 
+  async function fetchHomestead() {
+    if (!currentUser) return false;
+    try {
+      const { data, error } = await sb
+        .from("seasonkeeper_state")
+        .select("upcoming_summary,updated_at")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+      if (error || !data) {
+        homesteadData = [];
+        renderHomestead();
+        return false;
+      }
+      homesteadData = Array.isArray(data.upcoming_summary) ? data.upcoming_summary : [];
+      homesteadUpdatedAt = data.updated_at || null;
+      renderHomestead();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function setupRealtimeSync() {
     if (!currentUser) return;
     if (realtimeChannel) {
@@ -2399,6 +2554,9 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "subscriptions", filter: `user_id=eq.${uid}` }, async () => {
         await fetchRenewals();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "seasonkeeper_state", filter: `user_id=eq.${uid}` }, async () => {
+        await fetchHomestead();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "morning_canvas_punchlist", filter: `user_id=eq.${uid}` }, async () => {
         await fetchPunchList();
       })
@@ -2413,7 +2571,7 @@
     const icon = document.querySelector("#refreshBtn .icon");
     if (icon) icon.classList.add("spinning");
     setCloudBadge("syncing", "Refreshing…");
-    await Promise.all([pullCloudState(true), fetchCloudFeed(), fetchRenewals(), fetchPunchList(), fetchLiveWeather(true)]);
+    await Promise.all([pullCloudState(true), fetchCloudFeed(), fetchRenewals(), fetchHomestead(), fetchPunchList(), fetchLiveWeather(true)]);
     renderAll();
     countdownSec = AUTO_REFRESH_SECONDS;
     setCloudBadge("ok", "Cloud synced");
@@ -2457,6 +2615,7 @@
     renderCalendar();
     renderGameDayStrip(true);
     renderRenewals();
+    renderHomestead();
     renderPunchList();
     renderEmails();
     renderCalcium();
@@ -2513,6 +2672,12 @@
         saveState();
         applyLayoutAndFilter();
       });
+    });
+
+    document.getElementById("stillformBackToCanvasBtn")?.addEventListener("click", () => {
+      state.activeFilter = "all";
+      saveState();
+      applyLayoutAndFilter();
     });
 
     // Weather city switcher
@@ -2599,6 +2764,15 @@
         state.renewalsWindow = btn.dataset.renWindow;
         saveState();
         renderRenewals();
+      });
+    });
+
+    // Homestead compact window filter tabs
+    document.querySelectorAll("#homesteadWindowTabs .mini-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.homesteadWindow = btn.dataset.homeWindow;
+        saveState();
+        renderHomestead();
       });
     });
 
@@ -4360,6 +4534,7 @@
           pullCloudState(true).then(() => renderAll());
           fetchCloudFeed();
           fetchRenewals();
+          fetchHomestead();
           fetchPunchList();
         } else if (cloudSaveTimer) {
           clearTimeout(cloudSaveTimer);
@@ -4376,7 +4551,7 @@
     }
 
     setCloudBadge("syncing", "Loading cloud…");
-    await Promise.all([pullCloudState(false), fetchCloudFeed(), fetchRenewals(), fetchPunchList(), fetchLiveWeather(true)]);
+    await Promise.all([pullCloudState(false), fetchCloudFeed(), fetchRenewals(), fetchHomestead(), fetchPunchList(), fetchLiveWeather(true)]);
     renderAll();
     setCloudBadge("ok", "Cloud synced");
     setupRealtimeSync();
