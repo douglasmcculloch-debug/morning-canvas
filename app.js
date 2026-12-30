@@ -71,62 +71,60 @@
     { id: "calendar", title: "Calendar at a Glance", span: "span-3" },
     { id: "renewals", title: "Renewals Due Soon", span: "span-3" },
     { id: "homestead", title: "This Week on the Homestead", span: "span-3" },
-    { id: "calcium", title: "Calcium Tracker (1,200 mg)", span: "span-3" },
+    { id: "calcium", title: "Calcium Tracker (1,200 mg)", span: "span-4" },
     { id: "punchlist", title: "Punch List", span: "span-4" },
     { id: "emails", title: "Daily Emails", span: "span-4" },
-    { id: "focus", title: "Focus Studio", span: "span-4" },
-    { id: "markets", title: "Market Pulse", span: "span-8" },
-    { id: "wellness", title: "Daily Rhythm & Habits", span: "span-4" }
+    { id: "focus", title: "Focus & Rhythm", span: "span-4" },
+    { id: "markets", title: "Market Pulse", span: "span-8" }
   ];
 
   const LAYOUT_PRESETS = {
     glance: {
       density: "glance",
-      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets", "wellness"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-3",
         calendar: "span-3",
         renewals: "span-3",
         homestead: "span-3",
-        calcium: "span-3",
+        calcium: "span-4",
         punchlist: "span-4",
         emails: "span-4",
         focus: "span-4",
-        markets: "span-8",
-        wellness: "span-4"
+        markets: "span-8"
       }
     },
     threeCol: {
       density: "glance",
-      order: ["gameday", "weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "wellness", "markets"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
-        punchlist: "span-4",
+        homestead: "span-4",
         calcium: "span-4",
+        punchlist: "span-4",
         emails: "span-4",
         focus: "span-4",
-        wellness: "span-4",
         markets: "span-4"
       }
     },
     cozy: {
       density: "cozy",
-      order: ["gameday", "weather", "calendar", "renewals", "punchlist", "calcium", "emails", "focus", "markets", "wellness"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "punchlist", "calcium", "emails", "focus", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-4",
         calendar: "span-4",
         renewals: "span-4",
+        homestead: "span-6",
         punchlist: "span-6",
         calcium: "span-6",
         emails: "span-6",
         focus: "span-6",
-        markets: "span-8",
-        wellness: "span-4"
+        markets: "span-6"
       }
     }
   };
@@ -285,6 +283,9 @@
       if (calcIdx !== -1) merged.layoutOrder.splice(calcIdx + 1, 0, "punchlist");
       else merged.layoutOrder.push("punchlist");
     }
+    const validZoneIds = new Set(ZONE_META.map((z) => z.id));
+    merged.layoutOrder = merged.layoutOrder.filter((id) => validZoneIds.has(id));
+    merged.hiddenZones = merged.hiddenZones.filter((id) => validZoneIds.has(id));
     ZONE_META.forEach((z) => {
         if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
       });
@@ -751,8 +752,8 @@
       }
 
       const isHiddenByUser = state.hiddenZones.includes(zoneId);
-      const cat = card.getAttribute("data-category");
-      const matchesFilter = state.activeFilter === "all" || state.activeFilter === cat;
+      const cats = (card.getAttribute("data-category") || "").split(/\s+/).filter(Boolean);
+      const matchesFilter = state.activeFilter === "all" || cats.includes(state.activeFilter);
       card.classList.toggle("hidden-zone", isStillformTab || isHiddenByUser || !matchesFilter);
     });
 
@@ -1277,14 +1278,17 @@
     });
   }
 
-  /* ---------------- Focus Studio (3 Modes) ---------------- */
+  /* ---------------- Focus & Rhythm (4 Modes) ---------------- */
   function renderFocusMode() {
+    const validModes = new Set(["top3", "rhythm", "timer", "dump"]);
+    if (!validModes.has(state.focusMode)) state.focusMode = "top3";
     document.querySelectorAll("#focusModeTabs .mini-pill").forEach((b) => {
       b.classList.toggle("active", b.dataset.focusMode === state.focusMode);
     });
-    document.getElementById("focusPanelTop3").classList.toggle("hidden", state.focusMode !== "top3");
-    document.getElementById("focusPanelTimer").classList.toggle("hidden", state.focusMode !== "timer");
-    document.getElementById("focusPanelDump").classList.toggle("hidden", state.focusMode !== "dump");
+    document.getElementById("focusPanelTop3")?.classList.toggle("hidden", state.focusMode !== "top3");
+    document.getElementById("focusPanelRhythm")?.classList.toggle("hidden", state.focusMode !== "rhythm");
+    document.getElementById("focusPanelTimer")?.classList.toggle("hidden", state.focusMode !== "timer");
+    document.getElementById("focusPanelDump")?.classList.toggle("hidden", state.focusMode !== "dump");
   }
 
   function renderTop3() {
@@ -2441,6 +2445,9 @@
       if (calcIdx !== -1) merged.layoutOrder.splice(calcIdx + 1, 0, "punchlist");
       else merged.layoutOrder.push("punchlist");
     }
+    const validZoneIds = new Set(ZONE_META.map((z) => z.id));
+    merged.layoutOrder = merged.layoutOrder.filter((id) => validZoneIds.has(id));
+    merged.hiddenZones = (merged.hiddenZones || []).filter((id) => validZoneIds.has(id));
     ZONE_META.forEach((z) => {
       if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
     });

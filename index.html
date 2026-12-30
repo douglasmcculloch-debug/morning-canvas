@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
   <link rel="stylesheet" href="editorial-theme.css?v=4" />
 </head>
 <body data-density="glance">
@@ -189,7 +189,7 @@
         <button class="filter-pill" data-filter="daily">Daily</button>
         <button class="filter-pill" data-filter="wellness">Calcium &amp; Health</button>
         <button class="filter-pill" data-filter="markets">Markets</button>
-        <button class="filter-pill" data-filter="focus">Focus</button>
+        <button class="filter-pill" data-filter="focus">Focus &amp; Rhythm</button>
         <button class="filter-pill" data-filter="stillform">StillForm</button>
       </nav>
     </section>
@@ -467,17 +467,18 @@
         <p class="zone-footnote" id="emailsUpdated">Synced from Gmail</p>
       </article>
 
-      <!-- ZONE: Focus Studio -->
-      <article class="zone-pill span-3" data-zone="focus" data-category="focus" draggable="false">
+      <!-- ZONE: Focus & Rhythm (Combined Focus Studio + Daily Rhythm) -->
+      <article class="zone-pill span-4" data-zone="focus" data-category="focus wellness" draggable="false">
         <div class="zone-header">
           <span class="zone-tag tag-plum">
             <span class="zone-dot"></span>
-            Focus Studio
+            Focus &amp; Rhythm
           </span>
           <div class="tab-pills" id="focusModeTabs">
             <button class="mini-pill active" data-focus-mode="top3">Top 3</button>
+            <button class="mini-pill" data-focus-mode="rhythm">Rhythm</button>
             <button class="mini-pill" data-focus-mode="timer">Timer</button>
-            <button class="mini-pill" data-focus-mode="dump">Parking Lot</button>
+            <button class="mini-pill" data-focus-mode="dump">Parking</button>
           </div>
         </div>
 
@@ -493,6 +494,26 @@
         <div class="focus-panel" id="focusPanelTop3">
           <p class="focus-helper">Keep it gentle — just 3 meaningful things today. Star your #1 must-do.</p>
           <ul class="top3-list" id="top3List"></ul>
+        </div>
+
+        <div class="focus-panel hidden" id="focusPanelRhythm">
+          <div class="hydration-box">
+            <div class="rhythm-subhead-row">
+              <span class="subhead-inline">Hydration</span>
+              <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
+            </div>
+            <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
+          </div>
+
+          <div class="habits-box">
+            <span class="subhead-inline">Gentle Check-ins</span>
+            <ul class="habits-list" id="habitsList"></ul>
+          </div>
+
+          <div class="quote-pill" id="dailyQuoteBox">
+            <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
+            <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
+          </div>
         </div>
 
         <div class="focus-panel hidden" id="focusPanelTimer">
@@ -557,32 +578,6 @@
           <ul class="movers-list" id="marketMovers"></ul>
         </div>
         <p class="zone-footnote" id="marketUpdated">Plain-English summary without the noise</p>
-      </article>
-
-      <!-- ZONE: Daily Rhythm -->
-      <article class="zone-pill span-3" data-zone="wellness" data-category="wellness" draggable="false">
-        <div class="zone-header">
-          <span class="zone-tag tag-peach">
-            <span class="zone-dot"></span>
-            Daily Rhythm
-          </span>
-          <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
-        </div>
-
-        <div class="hydration-box">
-          <span class="subhead-inline">Hydration</span>
-          <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
-        </div>
-
-        <div class="habits-box">
-          <span class="subhead-inline">Gentle Check-ins</span>
-          <ul class="habits-list" id="habitsList"></ul>
-        </div>
-
-        <div class="quote-pill" id="dailyQuoteBox">
-          <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
-          <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
-        </div>
       </article>
     </main>
 

@@ -2477,6 +2477,18 @@ body.arrange-mode .arrange-toolbar {
 }
 
 /* ---------------- DAILY RHYTHM / BONUS WELLNESS ---------------- */
+.rhythm-subhead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rhythm-subhead-row .subhead-inline {
+  margin: 0;
+}
+
 .water-drops {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
