@@ -15,8 +15,8 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=7" />
-  <link rel="stylesheet" href="editorial-theme.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="editorial-theme.css?v=5" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -77,7 +77,7 @@
       </form>
 
       <p class="auth-note">
-        Uses your existing private SubTracker Supabase login so Calcium, Focus Top 3, Water, Habits, Calendar, and Renewals Due Soon stay securely synced in one place.
+        Uses your existing private SubTracker Supabase login so Daily Health (Calcium, Vitamins, Water &amp; Check-ins), Focus Top 3, Calendar, and Renewals Due Soon stay securely synced in one place.
       </p>
     </div>
   </section>
@@ -187,9 +187,9 @@
       <nav class="filter-pills" id="zoneFilterPills" aria-label="Filter dashboard zones">
         <button class="filter-pill active" data-filter="all">All Zones</button>
         <button class="filter-pill" data-filter="daily">Daily</button>
-        <button class="filter-pill" data-filter="wellness">Calcium &amp; Health</button>
+        <button class="filter-pill" data-filter="wellness">Health</button>
         <button class="filter-pill" data-filter="markets">Markets</button>
-        <button class="filter-pill" data-filter="focus">Focus &amp; Rhythm</button>
+        <button class="filter-pill" data-filter="focus">Focus</button>
         <button class="filter-pill" data-filter="stillform">StillForm</button>
       </nav>
     </section>
@@ -368,49 +368,152 @@
         <p class="zone-footnote" id="homesteadUpdated">Live compact sync from SeasonKeeper</p>
       </article>
 
-      <!-- ZONE: Calcium Tracker (1,200 mg) -->
-      <article class="zone-pill span-3 tall-zone" data-zone="calcium" data-category="wellness" draggable="false">
+      <!-- ZONE: Daily Health (Calcium, Vitamins, Hydration, Gentle Check-ins & Daily Rhythm Quote) -->
+      <article class="zone-pill span-3 tall-zone" data-zone="calcium" data-category="wellness" draggable="false" id="healthZone">
         <div class="zone-header">
           <span class="zone-tag tag-sage">
             <span class="zone-dot"></span>
-            Calcium · 1,200 mg
+            Daily Health
           </span>
-          <button class="pill-action" id="resetCalciumBtn" title="Reset today's checklist">Reset Day</button>
+          <div class="header-right-pills">
+            <button type="button" class="pill-action" id="healthReduceBtn" aria-expanded="true" title="Reduce or expand Daily Health section">Reduce</button>
+            <button type="button" class="pill-action" id="resetCalciumBtn" title="Reset today's calcium and vitamin checklist">Reset Day</button>
+          </div>
         </div>
 
-        <div class="calcium-hero">
-          <div class="ring-wrap">
-            <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
-              <circle class="ring-track" cx="60" cy="60" r="50" />
-              <circle class="ring-fill ring-sage" id="calciumRing" cx="60" cy="60" r="50" />
-            </svg>
-            <div class="ring-center">
-              <span class="ring-value" id="calciumTotal">0</span>
-              <span class="ring-unit">of 1,200 mg</span>
+        <!-- Compact summary bar shown when Daily Health is reduced -->
+        <div class="health-compact-bar hidden" id="healthCompactBar" aria-live="polite">
+          <div class="health-compact-chip">
+            <span class="health-compact-label">Calcium</span>
+            <span class="health-compact-val" id="healthCompactCal">0 / 1,200 mg</span>
+          </div>
+          <div class="health-compact-chip">
+            <span class="health-compact-label">Vitamins</span>
+            <span class="health-compact-val" id="healthCompactVit">0 / 4</span>
+          </div>
+          <div class="health-compact-chip">
+            <span class="health-compact-label">Water</span>
+            <span class="health-compact-val" id="healthCompactWater">0 / 8</span>
+          </div>
+          <div class="health-compact-chip">
+            <span class="health-compact-label">Check-ins</span>
+            <span class="health-compact-val" id="healthCompactHabits">0 / 4</span>
+          </div>
+        </div>
+
+        <div class="health-body" id="healthBody">
+          <!-- Subsection 1: Calcium Tracker -->
+          <section class="health-subblock" data-health-sec="calcium">
+            <div class="health-sec-head">
+              <button type="button" class="health-sec-trigger" data-health-toggle="calcium" aria-expanded="true">
+                <span class="health-sec-chevron" aria-hidden="true">▾</span>
+                <span class="subhead-inline">Calcium · 1,200 mg</span>
+              </button>
+              <span class="pill-action static-pill" id="calciumMiniBadge">0 / 1,200 mg</span>
             </div>
-          </div>
 
-          <div class="calcium-meta">
-            <div class="calcium-status-pill" id="calciumStatusPill">1,200 mg to go</div>
-            <p class="calcium-tip" id="calciumTip">Pair calcium with Vitamin D or a short walk in daylight for better absorption.</p>
-            <div class="mini-history" id="calciumHistory" title="Last 7 days"></div>
-          </div>
+            <div class="health-sec-body" id="healthSecCalcium">
+              <div class="calcium-hero">
+                <div class="ring-wrap">
+                  <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="50" />
+                    <circle class="ring-fill ring-sage" id="calciumRing" cx="60" cy="60" r="50" />
+                  </svg>
+                  <div class="ring-center">
+                    <span class="ring-value" id="calciumTotal">0</span>
+                    <span class="ring-unit">of 1,200 mg</span>
+                  </div>
+                </div>
+
+                <div class="calcium-meta">
+                  <div class="calcium-status-pill" id="calciumStatusPill">1,200 mg to go</div>
+                  <p class="calcium-tip" id="calciumTip">Pair calcium with Vitamin D or a short walk in daylight for better absorption.</p>
+                  <div class="mini-history" id="calciumHistory" title="Last 7 days"></div>
+                </div>
+              </div>
+
+              <div class="calcium-foods-bar">
+                <div class="tab-pills" id="calciumTabs">
+                  <button type="button" class="mini-pill active" data-cal-tab="all">All</button>
+                  <button type="button" class="mini-pill" data-cal-tab="dairy">Dairy</button>
+                  <button type="button" class="mini-pill" data-cal-tab="plant">Plant</button>
+                  <button type="button" class="mini-pill" data-cal-tab="supplement">Boost</button>
+                </div>
+                <button type="button" class="mini-pill health-fold-pill" data-health-toggle="calciumFoods" id="toggleCalciumFoodsBtn" aria-expanded="true" title="Show or hide calcium food list">Hide foods</button>
+              </div>
+
+              <div class="health-foods-body" id="healthSecCalciumFoods">
+                <ul class="calcium-list" id="calciumList"></ul>
+
+                <form class="quick-add-pill" id="addCalciumForm" autocomplete="off">
+                  <input type="text" id="customCalName" placeholder="Add food (e.g. Latte)" required />
+                  <input type="number" id="customCalMg" placeholder="mg" min="5" max="2000" required />
+                  <button type="submit" class="pill-btn-solid">+ Add</button>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- Subsection 2: Daily Vitamins & Supplements (collapsible/reducible) -->
+          <section class="health-subblock" data-health-sec="vitamins">
+            <div class="health-sec-head">
+              <button type="button" class="health-sec-trigger" data-health-toggle="vitamins" aria-expanded="true">
+                <span class="health-sec-chevron" aria-hidden="true">▾</span>
+                <span class="subhead-inline">Vitamins &amp; Supplements</span>
+              </button>
+              <div class="health-sec-right">
+                <span class="pill-action static-pill" id="vitaminsCountBadge">0 / 4</span>
+                <button type="button" class="mini-pill health-fold-pill" data-health-toggle="vitamins" id="toggleVitaminsBtn" aria-expanded="true">Hide</button>
+              </div>
+            </div>
+
+            <div class="health-sec-body" id="healthSecVitamins">
+              <ul class="vitamin-list" id="vitaminList"></ul>
+
+              <form class="quick-add-pill vitamin-add-form" id="addVitaminForm" autocomplete="off">
+                <input type="text" id="customVitName" placeholder="Add vitamin (e.g. CoQ10)" required />
+                <input type="text" id="customVitDose" placeholder="Dose / note" />
+                <button type="submit" class="pill-btn-solid">+ Add</button>
+              </form>
+            </div>
+          </section>
+
+          <!-- Subsection 3: Hydration -->
+          <section class="health-subblock" data-health-sec="hydration">
+            <div class="health-sec-head">
+              <button type="button" class="health-sec-trigger" data-health-toggle="hydration" aria-expanded="true">
+                <span class="health-sec-chevron" aria-hidden="true">▾</span>
+                <span class="subhead-inline">Hydration</span>
+              </button>
+              <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
+            </div>
+
+            <div class="health-sec-body" id="healthSecHydration">
+              <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
+            </div>
+          </section>
+
+          <!-- Subsection 4: Gentle Check-ins -->
+          <section class="health-subblock" data-health-sec="checkins">
+            <div class="health-sec-head">
+              <button type="button" class="health-sec-trigger" data-health-toggle="checkins" aria-expanded="true">
+                <span class="health-sec-chevron" aria-hidden="true">▾</span>
+                <span class="subhead-inline">Gentle Check-ins</span>
+              </button>
+              <span class="pill-action static-pill" id="habitsCountBadge">0 / 4</span>
+            </div>
+
+            <div class="health-sec-body" id="healthSecCheckins">
+              <ul class="habits-list" id="habitsList"></ul>
+            </div>
+          </section>
         </div>
 
-        <div class="tab-pills" id="calciumTabs">
-          <button class="mini-pill active" data-cal-tab="all">All</button>
-          <button class="mini-pill" data-cal-tab="dairy">Dairy</button>
-          <button class="mini-pill" data-cal-tab="plant">Plant</button>
-          <button class="mini-pill" data-cal-tab="supplement">Boost</button>
+        <!-- Daily Rhythm Quote anchored at the bottom of Daily Health -->
+        <div class="quote-pill health-quote-anchor" id="dailyQuoteBox">
+          <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
+          <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
         </div>
-
-        <ul class="calcium-list" id="calciumList"></ul>
-
-        <form class="quick-add-pill" id="addCalciumForm" autocomplete="off">
-          <input type="text" id="customCalName" placeholder="Add food (e.g. Latte)" required />
-          <input type="number" id="customCalMg" placeholder="mg" min="5" max="2000" required />
-          <button type="submit" class="pill-btn-solid">+ Add</button>
-        </form>
       </article>
 
       <!-- ZONE: Punch List (Cloud-synced random to-dos + priority) -->
@@ -467,18 +570,17 @@
         <p class="zone-footnote" id="emailsUpdated">Synced from Gmail</p>
       </article>
 
-      <!-- ZONE: Focus & Rhythm (Combined Focus Studio + Daily Rhythm) -->
-      <article class="zone-pill span-4" data-zone="focus" data-category="focus wellness" draggable="false">
+      <!-- ZONE: Focus Studio -->
+      <article class="zone-pill span-4" data-zone="focus" data-category="focus" draggable="false">
         <div class="zone-header">
           <span class="zone-tag tag-plum">
             <span class="zone-dot"></span>
-            Focus &amp; Rhythm
+            Focus Studio
           </span>
           <div class="tab-pills" id="focusModeTabs">
             <button class="mini-pill active" data-focus-mode="top3">Top 3</button>
-            <button class="mini-pill" data-focus-mode="rhythm">Rhythm</button>
             <button class="mini-pill" data-focus-mode="timer">Timer</button>
-            <button class="mini-pill" data-focus-mode="dump">Parking</button>
+            <button class="mini-pill" data-focus-mode="dump">Parking Lot</button>
           </div>
         </div>
 
@@ -494,26 +596,6 @@
         <div class="focus-panel" id="focusPanelTop3">
           <p class="focus-helper">Keep it gentle — just 3 meaningful things today. Star your #1 must-do.</p>
           <ul class="top3-list" id="top3List"></ul>
-        </div>
-
-        <div class="focus-panel hidden" id="focusPanelRhythm">
-          <div class="hydration-box">
-            <div class="rhythm-subhead-row">
-              <span class="subhead-inline">Hydration</span>
-              <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
-            </div>
-            <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
-          </div>
-
-          <div class="habits-box">
-            <span class="subhead-inline">Gentle Check-ins</span>
-            <ul class="habits-list" id="habitsList"></ul>
-          </div>
-
-          <div class="quote-pill" id="dailyQuoteBox">
-            <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
-            <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
-          </div>
         </div>
 
         <div class="focus-panel hidden" id="focusPanelTimer">
@@ -780,7 +862,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>

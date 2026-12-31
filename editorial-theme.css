@@ -378,7 +378,12 @@ html[data-card-style="tinted"] .zone-pill .zone-dot {
 .renewal-row,
 .punch-row,
 .focus-row,
-.habit-row {
+.habit-row,
+.health-compact-chip,
+.vit-item,
+.vit-facts-drawer,
+.vit-fact-cell,
+.quote-pill {
   border-radius: 0px !important;
   box-shadow: none !important;
 }
