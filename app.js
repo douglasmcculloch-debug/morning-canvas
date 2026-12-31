@@ -42,6 +42,62 @@
     { id: "pill", name: "Calcium supplement", serving: "1 tablet/chew", mg: 500, category: "supplement" }
   ];
 
+  const ONE_A_DAY_50_FACTS = {
+    brand: "One A Day · Bayer",
+    serving: "1 tablet daily, with food",
+    supports: ["Heart", "Eye", "Blood Pressure", "Brain", "Energy", "Immune"],
+    allergenNote: "Free of artificial flavors/sweeteners, fish/shellfish, egg & dairy allergens.",
+    nutrients: [
+      { name: "Vitamin A", note: "11% beta-carotene", amount: "940 mcg", dv: "104%" },
+      { name: "Vitamin C", amount: "120 mg", dv: "133%" },
+      { name: "Vitamin D", amount: "17.5 mcg (700 IU)", dv: "88%" },
+      { name: "Vitamin E", amount: "11.4 mg", dv: "76%" },
+      { name: "Vitamin K", amount: "20 mcg", dv: "17%" },
+      { name: "Thiamin (B₁)", amount: "4.5 mg", dv: "375%" },
+      { name: "Riboflavin (B₂)", amount: "3.4 mg", dv: "262%" },
+      { name: "Niacin", amount: "20 mg", dv: "125%" },
+      { name: "Vitamin B₆", amount: "6 mg", dv: "353%" },
+      { name: "Folate", note: "400 mcg folic acid", amount: "665 mcg DFE", dv: "166%" },
+      { name: "Vitamin B₁₂", amount: "25 mcg", dv: "1042%" },
+      { name: "Biotin", amount: "30 mcg", dv: "100%" },
+      { name: "Pantothenic Acid", amount: "15 mg", dv: "300%" },
+      { name: "Calcium", amount: "120 mg", dv: "9%", calciumHighlight: true },
+      { name: "Iodine", amount: "150 mcg", dv: "100%" },
+      { name: "Magnesium", amount: "110 mg", dv: "26%" },
+      { name: "Zinc", amount: "24 mg", dv: "218%" },
+      { name: "Selenium", amount: "117 mcg", dv: "213%" },
+      { name: "Copper", amount: "2.2 mg", dv: "244%" },
+      { name: "Manganese", amount: "4.2 mg", dv: "183%" },
+      { name: "Chromium", amount: "180 mcg", dv: "514%" },
+      { name: "Molybdenum", amount: "90 mcg", dv: "200%" },
+      { name: "Lycopene", amount: "370 mcg", dv: "*" }
+    ]
+  };
+
+  const DEFAULT_VITAMINS = [
+    {
+      id: "multi_one_a_day_50",
+      name: "One A Day Men's 50+ Multivitamin",
+      dose: "1 tablet daily, with food · 23 nutrients",
+      calciumMg: 120,
+      isMulti: true,
+      facts: ONE_A_DAY_50_FACTS
+    },
+    { id: "vit_d3", name: "Vitamin D₃", dose: "1,000–2,000 IU · with food" },
+    { id: "vit_omega3", name: "Omega-3 Fish Oil", dose: "1 softgel · with meal" },
+    { id: "vit_magnesium", name: "Magnesium", dose: "1 capsule · evening" }
+  ];
+
+  const DEFAULT_HEALTH_COLLAPSED = {
+    card: false,
+    calcium: false,
+    calciumFoods: false,
+    vitamins: false,
+    hydration: false,
+    checkins: false,
+    multiFacts: true
+  };
+
   const DEFAULT_HABITS = [
     { id: "vitd", label: "Vitamin D (helps calcium absorb)" },
     { id: "walk", label: "15-minute daylight walk" },
@@ -71,10 +127,10 @@
     { id: "calendar", title: "Calendar at a Glance", span: "span-3" },
     { id: "renewals", title: "Renewals Due Soon", span: "span-3" },
     { id: "homestead", title: "This Week on the Homestead", span: "span-3" },
-    { id: "calcium", title: "Calcium Tracker (1,200 mg)", span: "span-4" },
+    { id: "calcium", title: "Daily Health", span: "span-4" },
     { id: "punchlist", title: "Punch List", span: "span-4" },
     { id: "emails", title: "Daily Emails", span: "span-4" },
-    { id: "focus", title: "Focus & Rhythm", span: "span-4" },
+    { id: "focus", title: "Focus Studio", span: "span-4" },
     { id: "markets", title: "Market Pulse", span: "span-8" }
   ];
 
@@ -170,10 +226,14 @@
     zoneSpans: { ...LAYOUT_PRESETS.glance.spans },
     hiddenZones: [],
     customCalcium: [],
+    customVitamins: [],
+    hiddenDefaultVitamins: [],
+    healthCollapsed: { ...DEFAULT_HEALTH_COLLAPSED },
     calciumHistory: {}, // { 'YYYY-MM-DD': totalMg }
     dailyDate: todayKey(),
     daily: {
       calciumCounts: {}, // { itemId: qty }
+      vitamins: {}, // { vitaminId: boolean }
       water: 0,
       habits: {},
       intention: "",
@@ -202,7 +262,7 @@
           layoutOrder: Array.isArray(legacy.layoutOrder) ? legacy.layoutOrder : base.layoutOrder,
           zoneSpans: legacy.zoneSpans ? { ...base.zoneSpans, ...legacy.zoneSpans } : base.zoneSpans,
           hiddenZones: Array.isArray(legacy.hiddenZones) ? legacy.hiddenZones : [],
-          daily: { ...base.daily, ...(legacy.daily || {}) },
+          daily: { ...base.daily, ...(legacy.daily || {}), vitamins: (legacy.daily && legacy.daily.vitamins) || {} },
           links: Array.isArray(legacy.links) ? legacy.links : base.links,
           customCalcium: Array.isArray(legacy.customCalcium) ? legacy.customCalcium : [],
           calciumHistory: legacy.calciumHistory || {},
@@ -215,9 +275,12 @@
       const merged = {
         ...base,
         ...parsed,
-        daily: { ...base.daily, ...(parsed.daily || {}) },
+        daily: { ...base.daily, ...(parsed.daily || {}), vitamins: (parsed.daily && parsed.daily.vitamins) || {} },
         links: Array.isArray(parsed.links) ? parsed.links : base.links,
         customCalcium: Array.isArray(parsed.customCalcium) ? parsed.customCalcium : [],
+        customVitamins: Array.isArray(parsed.customVitamins) ? parsed.customVitamins : [],
+        hiddenDefaultVitamins: Array.isArray(parsed.hiddenDefaultVitamins) ? parsed.hiddenDefaultVitamins : [],
+        healthCollapsed: { ...DEFAULT_HEALTH_COLLAPSED, ...(parsed.healthCollapsed || {}) },
         layoutOrder: Array.isArray(parsed.layoutOrder) ? parsed.layoutOrder : base.layoutOrder,
         zoneSpans: { ...base.zoneSpans, ...(parsed.zoneSpans || {}) },
         hiddenZones: Array.isArray(parsed.hiddenZones) ? parsed.hiddenZones : [],
@@ -334,7 +397,10 @@
       layoutOrder: st.layoutOrder,
       zoneSpans: st.zoneSpans,
       hiddenZones: st.hiddenZones,
-      customCalcium: st.customCalcium
+      customCalcium: st.customCalcium,
+      customVitamins: st.customVitamins || [],
+      hiddenDefaultVitamins: st.hiddenDefaultVitamins || [],
+      healthCollapsed: { ...DEFAULT_HEALTH_COLLAPSED, ...(st.healthCollapsed || {}) }
     };
   }
 
@@ -409,12 +475,33 @@
     return [...DEFAULT_CALCIUM_ITEMS, ...state.customCalcium];
   }
 
+  function allVitaminItems(st = state) {
+    const hidden = new Set(Array.isArray(st.hiddenDefaultVitamins) ? st.hiddenDefaultVitamins : []);
+    const defaults = DEFAULT_VITAMINS.filter((v) => v.isMulti || !hidden.has(v.id));
+    const custom = Array.isArray(st.customVitamins) ? st.customVitamins : [];
+    return [...defaults, ...custom];
+  }
+
+  function getVitaminStats(st = state) {
+    const items = allVitaminItems(st);
+    const checks = (st.daily && st.daily.vitamins) || {};
+    const taken = items.filter((v) => Boolean(checks[v.id])).length;
+    const multiTaken = Boolean(checks.multi_one_a_day_50);
+    return { taken, total: items.length, multiTaken };
+  }
+
   function computeCalciumTotal(st = state) {
     const items = [...DEFAULT_CALCIUM_ITEMS, ...(st.customCalcium || [])];
-    return items.reduce((sum, item) => {
-      const qty = Number(st.daily.calciumCounts[item.id] || 0);
+    const foodMg = items.reduce((sum, item) => {
+      const qty = Number((st.daily && st.daily.calciumCounts && st.daily.calciumCounts[item.id]) || 0);
       return sum + qty * item.mg;
     }, 0);
+    const vitChecks = (st.daily && st.daily.vitamins) || {};
+    const vitMg = allVitaminItems(st).reduce((sum, vit) => {
+      if (vit.calciumMg && vitChecks[vit.id]) return sum + Number(vit.calciumMg);
+      return sum;
+    }, 0);
+    return foodMg + vitMg;
   }
 
   /* ---------------- Toast helper ---------------- */
@@ -1146,122 +1233,170 @@
       `Gmail inbox · Snapshot ${formatSyncTime(dataRef.generatedAt)}`;
   }
 
-  /* ---------------- Calcium Tracker (1,200 mg) ---------------- */
+  /* ---------------- Daily Health: Calcium, Vitamins & Collapsible Layout ---------------- */
+  function updateHealthCompactSummary() {
+    const total = computeCalciumTotal();
+    const vitStats = getVitaminStats();
+    const water = Number((state.daily && state.daily.water) || 0);
+    const habitsDone = DEFAULT_HABITS.filter((h) => Boolean(state.daily && state.daily.habits && state.daily.habits[h.id])).length;
+
+    const calMini = document.getElementById("calciumMiniBadge");
+    if (calMini) calMini.textContent = `${total.toLocaleString()} / 1,200 mg`;
+
+    const cCal = document.getElementById("healthCompactCal");
+    if (cCal) cCal.textContent = `${total.toLocaleString()} / 1,200 mg`;
+
+    const cVit = document.getElementById("healthCompactVit");
+    if (cVit) cVit.textContent = vitStats.multiTaken ? `${vitStats.taken} / ${vitStats.total} · Multi ✓` : `${vitStats.taken} / ${vitStats.total}`;
+
+    const cWater = document.getElementById("healthCompactWater");
+    if (cWater) cWater.textContent = `${water} / 8`;
+
+    const cHabits = document.getElementById("healthCompactHabits");
+    if (cHabits) cHabits.textContent = `${habitsDone} / ${DEFAULT_HABITS.length}`;
+  }
+
+  function renderHealthLayout() {
+    const hc = { ...DEFAULT_HEALTH_COLLAPSED, ...(state.healthCollapsed || {}) };
+    state.healthCollapsed = hc;
+
+    const zone = document.getElementById("healthZone");
+    const body = document.getElementById("healthBody");
+    const compactBar = document.getElementById("healthCompactBar");
+    const reduceBtn = document.getElementById("healthReduceBtn");
+
+    if (zone) zone.classList.toggle("health-reduced", Boolean(hc.card));
+    if (body) body.classList.toggle("hidden", Boolean(hc.card));
+    if (compactBar) compactBar.classList.toggle("hidden", !hc.card);
+    if (reduceBtn) {
+      reduceBtn.textContent = hc.card ? "Expand" : "Reduce";
+      reduceBtn.setAttribute("aria-expanded", String(!hc.card));
+    }
+
+    const sectionMap = [
+      { key: "calcium", bodyId: "healthSecCalcium", secAttr: "calcium" },
+      { key: "vitamins", bodyId: "healthSecVitamins", secAttr: "vitamins" },
+      { key: "hydration", bodyId: "healthSecHydration", secAttr: "hydration" },
+      { key: "checkins", bodyId: "healthSecCheckins", secAttr: "checkins" }
+    ];
+
+    sectionMap.forEach(({ key, bodyId, secAttr }) => {
+      const collapsed = Boolean(hc[key]);
+      const secEl = document.querySelector(`.health-subblock[data-health-sec="${secAttr}"]`);
+      const bodyEl = document.getElementById(bodyId);
+      if (secEl) secEl.classList.toggle("collapsed", collapsed);
+      if (bodyEl) bodyEl.classList.toggle("hidden", collapsed);
+      document.querySelectorAll(`[data-health-toggle="${key}"]`).forEach((btn) => {
+        btn.setAttribute("aria-expanded", String(!collapsed));
+        const chev = btn.querySelector(".health-sec-chevron");
+        if (chev) chev.textContent = collapsed ? "▸" : "▾";
+      });
+    });
+
+    const toggleVitBtn = document.getElementById("toggleVitaminsBtn");
+    if (toggleVitBtn) {
+      toggleVitBtn.textContent = hc.vitamins ? "Show" : "Hide";
+      toggleVitBtn.setAttribute("aria-expanded", String(!hc.vitamins));
+    }
+
+    const foodsCollapsed = Boolean(hc.calciumFoods);
+    const foodsBody = document.getElementById("healthSecCalciumFoods");
+    const foodsBtn = document.getElementById("toggleCalciumFoodsBtn");
+    if (foodsBody) foodsBody.classList.toggle("hidden", foodsCollapsed);
+    if (foodsBtn) {
+      foodsBtn.textContent = foodsCollapsed ? "Show foods" : "Hide foods";
+      foodsBtn.setAttribute("aria-expanded", String(!foodsCollapsed));
+    }
+
+    updateHealthCompactSummary();
+  }
+
   function renderCalcium() {
     const total = computeCalciumTotal();
     const pct = Math.min(total / CALCIUM_GOAL, 1);
     const offset = RING_CIRCUMFERENCE * (1 - pct);
 
     const ring = document.getElementById("calciumRing");
-    ring.style.strokeDashoffset = String(offset);
-    document.getElementById("calciumTotal").textContent = total.toLocaleString();
+    if (ring) ring.style.strokeDashoffset = String(offset);
+    const totalEl = document.getElementById("calciumTotal");
+    if (totalEl) totalEl.textContent = total.toLocaleString();
 
     const statusPill = document.getElementById("calciumStatusPill");
     const tip = document.getElementById("calciumTip");
     const remaining = Math.max(0, CALCIUM_GOAL - total);
 
-    if (total >= CALCIUM_GOAL) {
-      statusPill.textContent = "Goal reached! 🎉";
-      statusPill.classList.add("goal-met");
-      tip.textContent = `You hit ${Math.round((total / CALCIUM_GOAL) * 100)}% of your 1,200 mg goal today. Nice consistency!`;
-    } else {
-      statusPill.textContent = `${remaining.toLocaleString()} mg to go`;
-      statusPill.classList.remove("goal-met");
-      if (total === 0) {
-        tip.textContent = "Check off foods as you go — tap + to log more than one serving.";
-      } else if (total < 600) {
-        tip.textContent = "Good start! Calcium absorbs best spread across meals (≈500 mg at a time).";
+    if (statusPill && tip) {
+      if (total >= CALCIUM_GOAL) {
+        statusPill.textContent = "Goal reached! 🎉";
+        statusPill.classList.add("goal-met");
+        tip.textContent = `You hit ${Math.round((total / CALCIUM_GOAL) * 100)}% of your 1,200 mg goal today. Nice consistency!`;
       } else {
-        tip.textContent = "Over halfway there — one more yogurt, milk, or green serving gets you close.";
+        statusPill.textContent = `${remaining.toLocaleString()} mg to go`;
+        statusPill.classList.remove("goal-met");
+        if (total === 0) {
+          tip.textContent = "Check off foods or your multivitamin (+120 mg) as you go.";
+        } else if (total < 600) {
+          tip.textContent = "Good start! Calcium absorbs best spread across meals (≈500 mg at a time).";
+        } else {
+          tip.textContent = "Over halfway there — one more yogurt, milk, or green serving gets you close.";
+        }
       }
     }
 
     // Mini 7-day history strip
     const hist = document.getElementById("calciumHistory");
-    hist.innerHTML = "";
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const val = i === 0 ? total : Number(state.calciumHistory[key] || 0);
-      const hPct = Math.max(15, Math.min(100, Math.round((val / CALCIUM_GOAL) * 100)));
-      const wrap = document.createElement("div");
-      wrap.className = "hist-bar-wrap";
-      wrap.title = `${d.toLocaleDateString("en-US", { weekday: "short" })}: ${val} mg`;
-      const bar = document.createElement("div");
-      bar.className = "hist-bar" + (val >= CALCIUM_GOAL ? " hit" : val > 0 ? " partial" : "");
-      bar.style.height = `${hPct}%`;
-      wrap.appendChild(bar);
-      hist.appendChild(wrap);
+    if (hist) {
+      hist.innerHTML = "";
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const val = i === 0 ? total : Number(state.calciumHistory[key] || 0);
+        const hPct = Math.max(15, Math.min(100, Math.round((val / CALCIUM_GOAL) * 100)));
+        const wrap = document.createElement("div");
+        wrap.className = "hist-bar-wrap";
+        wrap.title = `${d.toLocaleDateString("en-US", { weekday: "short" })}: ${val} mg`;
+        const bar = document.createElement("div");
+        bar.className = "hist-bar" + (val >= CALCIUM_GOAL ? " hit" : val > 0 ? " partial" : "");
+        bar.style.height = `${hPct}%`;
+        wrap.appendChild(bar);
+        hist.appendChild(wrap);
+      }
     }
 
     // Checklist items
     const list = document.getElementById("calciumList");
-    list.innerHTML = "";
-    const items = allCalciumItems().filter((i) => state.calTab === "all" || i.category === state.calTab);
+    if (list) {
+      list.innerHTML = "";
+      const items = allCalciumItems().filter((i) => state.calTab === "all" || i.category === state.calTab);
 
-    items.forEach((item) => {
-      const qty = Number(state.daily.calciumCounts[item.id] || 0);
-      const li = document.createElement("li");
-      li.className = "cal-food-item" + (qty > 0 ? " checked" : "");
+      items.forEach((item) => {
+        const qty = Number(state.daily.calciumCounts[item.id] || 0);
+        const li = document.createElement("li");
+        li.className = "cal-food-item" + (qty > 0 ? " checked" : "");
 
-      const chk = document.createElement("button");
-      chk.type = "button";
-      chk.className = "soft-check";
-      chk.setAttribute("aria-label", `Toggle ${item.name}`);
-      chk.textContent = qty > 0 ? "✓" : "";
-      chk.addEventListener("click", () => {
-        const before = computeCalciumTotal();
-        state.daily.calciumCounts[item.id] = qty > 0 ? 0 : 1;
-        saveState();
-        renderCalcium();
-        if (before < CALCIUM_GOAL && computeCalciumTotal() >= CALCIUM_GOAL) {
-          showToast("1,200 mg calcium goal reached for today! 🎉");
-        }
-      });
-
-      const info = document.createElement("div");
-      info.className = "cal-food-info";
-      info.innerHTML = `
-        <div class="cal-food-name">${escapeHtml(item.name)}</div>
-        <div class="cal-food-serving">${escapeHtml(item.serving)}</div>
-      `;
-      info.addEventListener("click", () => {
-        const before = computeCalciumTotal();
-        state.daily.calciumCounts[item.id] = qty + 1;
-        saveState();
-        renderCalcium();
-        if (before < CALCIUM_GOAL && computeCalciumTotal() >= CALCIUM_GOAL) {
-          showToast("1,200 mg calcium goal reached for today! 🎉");
-        }
-      });
-
-      const mgEl = document.createElement("span");
-      mgEl.className = "cal-food-mg";
-      mgEl.textContent = `${qty > 1 ? qty * item.mg : item.mg} mg`;
-
-      li.append(chk, info, mgEl);
-
-      if (qty > 0) {
-        const stepper = document.createElement("div");
-        stepper.className = "qty-stepper";
-        const minus = document.createElement("button");
-        minus.type = "button";
-        minus.className = "qty-btn";
-        minus.textContent = "−";
-        minus.addEventListener("click", () => {
-          state.daily.calciumCounts[item.id] = Math.max(0, qty - 1);
+        const chk = document.createElement("button");
+        chk.type = "button";
+        chk.className = "soft-check";
+        chk.setAttribute("aria-label", `Toggle ${item.name}`);
+        chk.textContent = qty > 0 ? "✓" : "";
+        chk.addEventListener("click", () => {
+          const before = computeCalciumTotal();
+          state.daily.calciumCounts[item.id] = qty > 0 ? 0 : 1;
           saveState();
           renderCalcium();
+          if (before < CALCIUM_GOAL && computeCalciumTotal() >= CALCIUM_GOAL) {
+            showToast("1,200 mg calcium goal reached for today! 🎉");
+          }
         });
-        const num = document.createElement("span");
-        num.className = "qty-num";
-        num.textContent = String(qty);
-        const plus = document.createElement("button");
-        plus.type = "button";
-        plus.className = "qty-btn";
-        plus.textContent = "+";
-        plus.addEventListener("click", () => {
+
+        const info = document.createElement("div");
+        info.className = "cal-food-info";
+        info.innerHTML = `
+          <div class="cal-food-name">${escapeHtml(item.name)}</div>
+          <div class="cal-food-serving">${escapeHtml(item.serving)}</div>
+        `;
+        info.addEventListener("click", () => {
           const before = computeCalciumTotal();
           state.daily.calciumCounts[item.id] = qty + 1;
           saveState();
@@ -1270,23 +1405,225 @@
             showToast("1,200 mg calcium goal reached for today! 🎉");
           }
         });
-        stepper.append(minus, num, plus);
-        li.appendChild(stepper);
+
+        const mgEl = document.createElement("span");
+        mgEl.className = "cal-food-mg";
+        mgEl.textContent = `${qty > 1 ? qty * item.mg : item.mg} mg`;
+
+        li.append(chk, info, mgEl);
+
+        if (qty > 0) {
+          const stepper = document.createElement("div");
+          stepper.className = "qty-stepper";
+          const minus = document.createElement("button");
+          minus.type = "button";
+          minus.className = "qty-btn";
+          minus.textContent = "−";
+          minus.addEventListener("click", () => {
+            state.daily.calciumCounts[item.id] = Math.max(0, qty - 1);
+            saveState();
+            renderCalcium();
+          });
+          const num = document.createElement("span");
+          num.className = "qty-num";
+          num.textContent = String(qty);
+          const plus = document.createElement("button");
+          plus.type = "button";
+          plus.className = "qty-btn";
+          plus.textContent = "+";
+          plus.addEventListener("click", () => {
+            const before = computeCalciumTotal();
+            state.daily.calciumCounts[item.id] = qty + 1;
+            saveState();
+            renderCalcium();
+            if (before < CALCIUM_GOAL && computeCalciumTotal() >= CALCIUM_GOAL) {
+              showToast("1,200 mg calcium goal reached for today! 🎉");
+            }
+          });
+          stepper.append(minus, num, plus);
+          li.appendChild(stepper);
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    updateHealthCompactSummary();
+  }
+
+  function renderVitamins() {
+    const list = document.getElementById("vitaminList");
+    if (!list) return;
+    list.innerHTML = "";
+
+    if (!state.daily.vitamins || typeof state.daily.vitamins !== "object") {
+      state.daily.vitamins = {};
+    }
+
+    const items = allVitaminItems();
+    const stats = getVitaminStats();
+    const badge = document.getElementById("vitaminsCountBadge");
+    if (badge) {
+      badge.textContent = stats.multiTaken
+        ? `${stats.taken} / ${stats.total} · Multi ✓`
+        : `${stats.taken} / ${stats.total}`;
+    }
+
+    const hc = { ...DEFAULT_HEALTH_COLLAPSED, ...(state.healthCollapsed || {}) };
+
+    items.forEach((vit) => {
+      const done = Boolean(state.daily.vitamins[vit.id]);
+      const li = document.createElement("li");
+      li.className = "vit-item" + (done ? " checked" : "") + (vit.isMulti ? " is-multi" : "");
+
+      const row = document.createElement("div");
+      row.className = "vit-item-row";
+
+      const chk = document.createElement("button");
+      chk.type = "button";
+      chk.className = "soft-check";
+      chk.setAttribute("aria-label", `Toggle ${vit.name}`);
+      chk.textContent = done ? "✓" : "";
+
+      const toggleVitamin = () => {
+        const beforeCa = computeCalciumTotal();
+        state.daily.vitamins[vit.id] = !done;
+        saveState();
+        renderVitamins();
+        renderCalcium();
+        if (vit.calciumMg && !done) {
+          const afterCa = computeCalciumTotal();
+          if (beforeCa < CALCIUM_GOAL && afterCa >= CALCIUM_GOAL) {
+            showToast("1,200 mg calcium goal reached for today! 🎉");
+          } else {
+            showToast(`${vit.name} logged (+${vit.calciumMg} mg calcium)`);
+          }
+        }
+      };
+
+      chk.addEventListener("click", toggleVitamin);
+
+      const info = document.createElement("div");
+      info.className = "vit-info";
+      info.innerHTML = `
+        <div class="vit-name">${escapeHtml(vit.name)}</div>
+        ${vit.dose ? `<div class="vit-dose">${escapeHtml(vit.dose)}</div>` : ""}
+      `;
+      info.addEventListener("click", toggleVitamin);
+
+      const actions = document.createElement("div");
+      actions.className = "vit-actions";
+
+      if (vit.calciumMg) {
+        const caTag = document.createElement("span");
+        caTag.className = "vit-ca-pill" + (done ? " active" : "");
+        caTag.textContent = `+${vit.calciumMg} mg Ca`;
+        caTag.title = "Counts toward your 1,200 mg daily calcium goal when checked";
+        actions.appendChild(caTag);
+      }
+
+      if (vit.facts) {
+        const factsBtn = document.createElement("button");
+        factsBtn.type = "button";
+        factsBtn.className = "mini-pill vit-facts-btn" + (!hc.multiFacts ? " active" : "");
+        factsBtn.textContent = hc.multiFacts ? "Facts ▾" : "Facts ▴";
+        factsBtn.setAttribute("aria-expanded", String(!hc.multiFacts));
+        factsBtn.title = "View or hide full Supplement Facts from bottle label";
+        factsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.healthCollapsed = { ...DEFAULT_HEALTH_COLLAPSED, ...(state.healthCollapsed || {}), multiFacts: !hc.multiFacts };
+          saveState();
+          renderVitamins();
+        });
+        actions.appendChild(factsBtn);
+      }
+
+      if (!vit.isMulti) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "vit-del-btn";
+        delBtn.textContent = "×";
+        delBtn.title = `Remove ${vit.name}`;
+        delBtn.setAttribute("aria-label", `Remove ${vit.name}`);
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isDefault = DEFAULT_VITAMINS.some((d) => d.id === vit.id);
+          if (isDefault) {
+            if (!Array.isArray(state.hiddenDefaultVitamins)) state.hiddenDefaultVitamins = [];
+            if (!state.hiddenDefaultVitamins.includes(vit.id)) state.hiddenDefaultVitamins.push(vit.id);
+          } else {
+            state.customVitamins = (state.customVitamins || []).filter((c) => c.id !== vit.id);
+          }
+          delete state.daily.vitamins[vit.id];
+          saveState();
+          renderVitamins();
+          renderCalcium();
+          showToast(`Removed ${vit.name} from list.`);
+        });
+        actions.appendChild(delBtn);
+      }
+
+      row.append(chk, info, actions);
+      li.appendChild(row);
+
+      if (vit.facts && !hc.multiFacts) {
+        const facts = vit.facts;
+        const drawer = document.createElement("div");
+        drawer.className = "vit-facts-drawer";
+        drawer.innerHTML = `
+          <div class="vit-facts-head">
+            <span class="vit-facts-title">Supplement Facts · ${escapeHtml(facts.brand)}</span>
+            <span class="vit-facts-serving">${escapeHtml(facts.serving)}</span>
+          </div>
+          <div class="vit-supports-row">
+            ${facts.supports.map((s) => `<span class="vit-support-chip">${escapeHtml(s)}</span>`).join("")}
+          </div>
+          <div class="vit-facts-grid">
+            ${facts.nutrients
+              .map(
+                (n) => `
+              <div class="vit-fact-cell${n.calciumHighlight ? " is-calcium" : ""}">
+                <span class="vit-fact-name">${escapeHtml(n.name)}${n.note ? ` <small>(${escapeHtml(n.note)})</small>` : ""}</span>
+                <span class="vit-fact-vals"><strong>${escapeHtml(n.amount)}</strong> <em>${escapeHtml(n.dv)}</em></span>
+              </div>`
+              )
+              .join("")}
+          </div>
+          <p class="vit-facts-foot">*Daily Value not established · ${escapeHtml(facts.allergenNote)}</p>
+        `;
+        li.appendChild(drawer);
       }
 
       list.appendChild(li);
     });
+
+    if (Array.isArray(state.hiddenDefaultVitamins) && state.hiddenDefaultVitamins.length > 0) {
+      const restoreRow = document.createElement("li");
+      restoreRow.className = "vit-restore-row";
+      const restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.className = "vit-restore-btn";
+      restoreBtn.textContent = `Restore ${state.hiddenDefaultVitamins.length} hidden default vitamin${state.hiddenDefaultVitamins.length === 1 ? "" : "s"}`;
+      restoreBtn.addEventListener("click", () => {
+        state.hiddenDefaultVitamins = [];
+        saveState();
+        renderVitamins();
+      });
+      restoreRow.appendChild(restoreBtn);
+      list.appendChild(restoreRow);
+    }
+
+    updateHealthCompactSummary();
   }
 
-  /* ---------------- Focus & Rhythm (4 Modes) ---------------- */
+  /* ---------------- Focus Studio (3 Modes) ---------------- */
   function renderFocusMode() {
-    const validModes = new Set(["top3", "rhythm", "timer", "dump"]);
+    const validModes = new Set(["top3", "timer", "dump"]);
     if (!validModes.has(state.focusMode)) state.focusMode = "top3";
     document.querySelectorAll("#focusModeTabs .mini-pill").forEach((b) => {
       b.classList.toggle("active", b.dataset.focusMode === state.focusMode);
     });
     document.getElementById("focusPanelTop3")?.classList.toggle("hidden", state.focusMode !== "top3");
-    document.getElementById("focusPanelRhythm")?.classList.toggle("hidden", state.focusMode !== "rhythm");
     document.getElementById("focusPanelTimer")?.classList.toggle("hidden", state.focusMode !== "timer");
     document.getElementById("focusPanelDump")?.classList.toggle("hidden", state.focusMode !== "dump");
   }
@@ -1526,42 +1863,55 @@
   /* ---------------- Bonus Wellness & Daily Rhythm ---------------- */
   function renderWellness() {
     const drops = document.getElementById("waterDrops");
-    drops.innerHTML = "";
-    const count = Number(state.daily.water || 0);
-    document.getElementById("waterCountBadge").textContent = `${count} / 8 glasses`;
+    if (drops) {
+      drops.innerHTML = "";
+      const count = Number(state.daily.water || 0);
+      const waterBadge = document.getElementById("waterCountBadge");
+      if (waterBadge) waterBadge.textContent = `${count} / 8 glasses`;
 
-    for (let i = 1; i <= 8; i++) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "water-btn" + (i <= count ? " filled" : "");
-      btn.textContent = "💧";
-      btn.title = `Log ${i} glass${i > 1 ? "es" : ""}`;
-      btn.addEventListener("click", () => {
-        state.daily.water = i === count ? i - 1 : i;
-        saveState();
-        renderWellness();
-      });
-      drops.appendChild(btn);
+      for (let i = 1; i <= 8; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "water-btn" + (i <= count ? " filled" : "");
+        btn.textContent = "💧";
+        btn.title = `Log ${i} glass${i > 1 ? "es" : ""}`;
+        btn.addEventListener("click", () => {
+          state.daily.water = i === count ? i - 1 : i;
+          saveState();
+          renderWellness();
+        });
+        drops.appendChild(btn);
+      }
     }
 
     const hList = document.getElementById("habitsList");
-    hList.innerHTML = "";
-    DEFAULT_HABITS.forEach((h) => {
-      const done = Boolean(state.daily.habits[h.id]);
-      const li = document.createElement("li");
-      li.className = "habit-item" + (done ? " done" : "");
-      li.innerHTML = `<span class="soft-check">${done ? "✓" : ""}</span><span>${escapeHtml(h.label)}</span>`;
-      li.addEventListener("click", () => {
-        state.daily.habits[h.id] = !done;
-        saveState();
-        renderWellness();
+    if (hList) {
+      hList.innerHTML = "";
+      let doneCount = 0;
+      DEFAULT_HABITS.forEach((h) => {
+        const done = Boolean(state.daily.habits[h.id]);
+        if (done) doneCount += 1;
+        const li = document.createElement("li");
+        li.className = "habit-item" + (done ? " done" : "");
+        li.innerHTML = `<span class="soft-check">${done ? "✓" : ""}</span><span>${escapeHtml(h.label)}</span>`;
+        li.addEventListener("click", () => {
+          state.daily.habits[h.id] = !done;
+          saveState();
+          renderWellness();
+        });
+        hList.appendChild(li);
       });
-      hList.appendChild(li);
-    });
+      const habitsBadge = document.getElementById("habitsCountBadge");
+      if (habitsBadge) habitsBadge.textContent = `${doneCount} / ${DEFAULT_HABITS.length}`;
+    }
 
     const dayIdx = new Date().getDate() % QUOTES.length;
-    document.getElementById("dailyQuoteText").textContent = QUOTES[dayIdx].text;
-    document.getElementById("dailyQuoteAuthor").textContent = `— ${QUOTES[dayIdx].author}`;
+    const qText = document.getElementById("dailyQuoteText");
+    const qAuthor = document.getElementById("dailyQuoteAuthor");
+    if (qText) qText.textContent = QUOTES[dayIdx].text;
+    if (qAuthor) qAuthor.textContent = `— ${QUOTES[dayIdx].author}`;
+
+    updateHealthCompactSummary();
   }
 
   /* ---------------- Game-Day Weather & Travel Strip (Luca Crossbar Rinks) ---------------- */
@@ -2378,12 +2728,17 @@
     const hist = { ...(stateRow.calcium_history || {}) };
     let todayDaily = null;
 
+    const stateRowVitamins = stateRow.daily_date === nowKey && stateRow.daily && stateRow.daily.vitamins && typeof stateRow.daily.vitamins === "object"
+      ? stateRow.daily.vitamins
+      : {};
+
     (dailyRows || []).forEach((r) => {
       if (r.entry_date) {
         if (typeof r.calcium_total_mg === "number") hist[r.entry_date] = r.calcium_total_mg;
         if (r.entry_date === nowKey) {
           todayDaily = {
             calciumCounts: r.calcium_counts || {},
+            vitamins: stateRowVitamins,
             water: Number(r.water_glasses || 0),
             habits: r.habits || {},
             intention: r.intention || "",
@@ -2396,12 +2751,15 @@
     });
 
     const fallbackDaily = stateRow.daily_date === nowKey && stateRow.daily
-      ? { ...base.daily, ...stateRow.daily }
+      ? { ...base.daily, ...stateRow.daily, vitamins: stateRowVitamins }
       : { ...base.daily, parking: (stateRow.daily && stateRow.daily.parking) || [] };
 
     const merged = {
       ...base,
       ...prefs,
+      customVitamins: Array.isArray(prefs.customVitamins) ? prefs.customVitamins : [],
+      hiddenDefaultVitamins: Array.isArray(prefs.hiddenDefaultVitamins) ? prefs.hiddenDefaultVitamins : [],
+      healthCollapsed: { ...DEFAULT_HEALTH_COLLAPSED, ...(prefs.healthCollapsed || {}) },
       calciumHistory: hist,
       dailyDate: nowKey,
       daily: todayDaily || fallbackDaily
@@ -2550,10 +2908,12 @@
         if (Date.now() - lastLocalPushAt < 1800) return;
         await pullCloudState(true);
         renderCalcium();
+        renderVitamins();
         renderFocusMode();
         renderTop3();
         renderParking();
         renderWellness();
+        renderHealthLayout();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "morning_canvas_feed", filter: `user_id=eq.${uid}` }, async () => {
         await fetchCloudFeed();
@@ -2626,12 +2986,14 @@
     renderPunchList();
     renderEmails();
     renderCalcium();
+    renderVitamins();
     renderFocusMode();
     renderTop3();
     renderParking();
     updateTimerUI();
     renderMarkets();
     renderWellness();
+    renderHealthLayout();
     if (typeof window.__syncMorningBuddy === "function") window.__syncMorningBuddy();
     updateSyncFooter();
     if (dataRef.weatherFallback) {
@@ -2895,10 +3257,58 @@
 
     document.getElementById("resetCalciumBtn").addEventListener("click", () => {
       state.daily.calciumCounts = {};
+      state.daily.vitamins = {};
       saveState();
       renderCalcium();
-      showToast("Calcium checklist cleared for today.");
+      renderVitamins();
+      showToast("Calcium & vitamin checklist cleared for today.");
     });
+
+    const healthReduceBtn = document.getElementById("healthReduceBtn");
+    if (healthReduceBtn) {
+      healthReduceBtn.addEventListener("click", () => {
+        const cur = { ...DEFAULT_HEALTH_COLLAPSED, ...(state.healthCollapsed || {}) };
+        cur.card = !cur.card;
+        state.healthCollapsed = cur;
+        saveState();
+        renderHealthLayout();
+      });
+    }
+
+    document.querySelectorAll("[data-health-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.healthToggle;
+        if (!key) return;
+        const cur = { ...DEFAULT_HEALTH_COLLAPSED, ...(state.healthCollapsed || {}) };
+        cur[key] = !cur[key];
+        state.healthCollapsed = cur;
+        saveState();
+        renderHealthLayout();
+      });
+    });
+
+    const addVitForm = document.getElementById("addVitaminForm");
+    if (addVitForm) {
+      addVitForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById("customVitName");
+        const doseInput = document.getElementById("customVitDose");
+        const name = nameInput.value.trim();
+        const dose = doseInput.value.trim();
+        if (!name) return;
+        if (!Array.isArray(state.customVitamins)) state.customVitamins = [];
+        state.customVitamins.push({
+          id: `vit_custom_${Date.now()}`,
+          name,
+          dose: dose || "Daily supplement"
+        });
+        saveState();
+        nameInput.value = "";
+        doseInput.value = "";
+        renderVitamins();
+        showToast(`Added ${name} to your vitamin list.`);
+      });
+    }
 
     // Focus studio tabs
     document.querySelectorAll("#focusModeTabs .mini-pill").forEach((btn) => {
@@ -3260,6 +3670,7 @@
       const name = dataRef.userName || "Doug";
       const calTotal = computeCalciumTotal();
       const calPct = Math.round((calTotal / CALCIUM_GOAL) * 100);
+      const vitStats = getVitaminStats();
       const events = Array.isArray(dataRef.events) ? dataRef.events : [];
       const tKey = todayKey();
       const todayEvs = events.filter((e) => eventDateKey(e) === tKey);
@@ -3298,8 +3709,8 @@
           ? `Renewal heads-up: ${nextRenewal.name} ($${nextRenewal.costNum.toFixed(2)}) is due ${nextRenewal.daysUntil <= 0 ? "today" : nextRenewal.daysUntil === 1 ? "tomorrow" : "in " + nextRenewal.daysUntil + " days"}.`
           : `Renewals look quiet — nothing due in the next 30 days.`,
         calTotal >= CALCIUM_GOAL
-          ? `Calcium goal crushed: ${calTotal.toLocaleString()} mg today! Way to go, ${name}.`
-          : `Calcium check: ${calTotal.toLocaleString()} / ${CALCIUM_GOAL.toLocaleString()} mg (${calPct}%) · Water: ${state.daily.water || 0}/8 glasses.`,
+          ? `Daily Health win: ${calTotal.toLocaleString()} mg calcium (${vitStats.taken}/${vitStats.total} vitamins · ${state.daily.water || 0}/8 water)! Way to go, ${name}.`
+          : `Daily Health check: ${calTotal.toLocaleString()} / ${CALCIUM_GOAL.toLocaleString()} mg Ca (${calPct}%) · Vitamins: ${vitStats.taken}/${vitStats.total} · Water: ${state.daily.water || 0}/8.`,
         emails.length > 0
           ? `Inbox pulse: ${unreadCount} unread out of ${emails.length} recent emails. Top subject: "${emails[0].subject}".`
           : `Inbox looks calm and caught up right now.`,

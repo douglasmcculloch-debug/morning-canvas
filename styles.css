@@ -2565,6 +2565,423 @@ body.arrange-mode .arrange-toolbar {
   color: var(--text-muted);
 }
 
+/* ---------------- DAILY HEALTH HUB (CALCIUM + VITAMINS + HYDRATION + CHECK-INS) ---------------- */
+.health-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.health-compact-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.health-compact-chip {
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.health-compact-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.health-compact-val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.health-subblock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.health-subblock:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.health-subblock.collapsed {
+  gap: 0;
+}
+
+.health-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.health-sec-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+}
+
+.health-sec-trigger .subhead-inline {
+  margin: 0;
+}
+
+.health-sec-trigger:hover .subhead-inline {
+  color: var(--text);
+}
+
+.health-sec-chevron {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  width: 12px;
+  display: inline-block;
+  text-align: center;
+}
+
+.health-sec-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.health-sec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.calcium-foods-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.health-fold-pill {
+  font-size: 0.68rem;
+  padding: 3px 9px;
+}
+
+.health-foods-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Vitamins & Supplements list */
+.vitamin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vit-item {
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 8px 11px;
+  transition: all 0.18s ease;
+}
+
+.vit-item.is-multi {
+  border-color: color-mix(in srgb, var(--sage) 35%, var(--border-subtle));
+}
+
+.vit-item.checked {
+  background: var(--sage-soft);
+  border-color: transparent;
+}
+
+.vit-item.checked .soft-check {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--ed-accent-text, #ffffff);
+}
+
+.vit-item-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.vit-info {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.vit-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.vit-dose {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+  line-height: 1.25;
+}
+
+.vit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.vit-ca-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--sage);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vit-ca-pill.active {
+  background: var(--sage);
+  color: var(--ed-accent-text, #ffffff);
+}
+
+.vit-facts-btn {
+  font-size: 0.66rem;
+  padding: 2px 8px;
+}
+
+.vit-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 6px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.vit-del-btn:hover {
+  opacity: 1;
+  color: var(--danger, #9f3535);
+}
+
+.vit-facts-drawer {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vit-facts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vit-facts-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vit-facts-serving {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.vit-supports-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vit-support-chip {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-soft);
+}
+
+.vit-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  max-height: 195px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.vit-fact-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.66rem;
+  line-height: 1.25;
+}
+
+.vit-fact-cell.is-calcium {
+  background: var(--sage-soft);
+  border-color: color-mix(in srgb, var(--sage) 35%, transparent);
+}
+
+.vit-fact-name {
+  color: var(--text);
+  font-weight: 500;
+  min-width: 0;
+}
+
+.vit-fact-name small {
+  color: var(--text-muted);
+  font-size: 0.6rem;
+}
+
+.vit-fact-vals {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.vit-fact-vals em {
+  font-style: normal;
+  color: var(--text-muted);
+  font-size: 0.61rem;
+  margin-left: 2px;
+}
+
+.vit-facts-foot {
+  margin: 0;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.vit-restore-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.vit-restore-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  text-decoration: underline;
+}
+
+.vit-restore-btn:hover {
+  color: var(--text);
+}
+
+.vitamin-add-form input:first-child {
+  flex: 1.2;
+}
+
+.vitamin-add-form input:nth-child(2) {
+  flex: 0.9;
+  width: auto;
+  min-width: 72px;
+}
+
+.health-quote-anchor {
+  margin-top: auto;
+}
+
+/* Glance density refinements for Daily Health */
+body[data-density="glance"] .health-body {
+  gap: 8px;
+}
+
+body[data-density="glance"] .health-subblock {
+  padding-top: 8px;
+  gap: 6px;
+}
+
+body[data-density="glance"] .health-subblock:first-child {
+  padding-top: 0;
+}
+
+body[data-density="glance"] .health-sec-body {
+  gap: 6px;
+}
+
+body[data-density="glance"] .vitamin-list {
+  gap: 5px;
+}
+
+body[data-density="glance"] .vit-item {
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+
+body[data-density="glance"] .vit-name {
+  font-size: 0.74rem;
+}
+
+body[data-density="glance"] .vit-dose {
+  font-size: 0.64rem;
+}
+
+body[data-density="glance"] .health-compact-chip {
+  padding: 6px 9px;
+  border-radius: 10px;
+}
+
+body[data-density="glance"] .health-compact-val {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 520px) {
+  .vit-facts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Footer Pill */
 .footer-pill {
   margin-top: 24px;
