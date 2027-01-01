@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERM//PRO — Financial Terminal Panel</title>
+  <!-- JetBrains Mono for crisp tabular financial typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS for layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            term: {
+              bg: '#0a0a0c',
+              panel: '#121216',
+              panelAlt: '#16161c',
+              border: '#2a2a32',
+              amber: '#ff9900',
+              orange: '#ff6b00',
+              green: '#00c853',
+              red: '#ff3b30',
+              cyan: '#38bdf8',
+              muted: '#8a8a99',
+              text: '#e6e6eb',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* ==========================================================================
+       BLOOMBERG TERMINAL CUSTOM DESIGN SYSTEM
+       Sharp corners, 1px hairlines, tabular numbers, tick flash animations
+       ========================================================================== */
+    :root {
+      --bg-base: #0a0a0c;
+      --bg-panel: #121216;
+      --border-hairline: #2a2a32;
+      --accent-amber: #ff9900;
+      --accent-orange: #ff6b00;
+      --tick-up: #00c853;
+      --tick-down: #ff3b30;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 1px; /* Sharp 0px–2px terminal geometry */
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: #e6e6eb;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+    }
+
+    /* Desktop viewport-locked terminal shell */
+    @media (min-width: 1024px) {
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+      .terminal-grid {
+        display: grid;
+        grid-template-columns: 44% 56%;
+        grid-template-rows: 52% 48%;
+        height: calc(100vh - 70px); /* Command bar (40px) + Ticker tape (30px) */
+      }
+    }
+
+    /* Mobile / Tablet stacked layout */
+    @media (max-width: 1023px) {
+      .terminal-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .pane {
+        min-height: 320px;
+      }
+      .pane-chart {
+        min-height: 360px;
+      }
+    }
+
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2a32;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ff9900;
+    }
+
+    /* Ticker Tape Marquee Animation */
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker-scroll 42s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+
+    /* Real-time tick flash animations */
+    @keyframes flash-up {
+      0% { background-color: rgba(0, 200, 83, 0.35); color: #ffffff; }
+      100% { background-color: transparent; }
+    }
+    @keyframes flash-down {
+      0% { background-color: rgba(255, 59, 48, 0.35); color: #ffffff; }
+      100% { background-color: transparent; }
+    }
+    .tick-up {
+      animation: flash-up 0.65s ease-out;
+    }
+    .tick-down {
+      animation: flash-down 0.65s ease-out;
+    }
+
+    /* Active pane highlight */
+    .pane {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .pane:focus-within {
+      border-color: rgba(255, 153, 0, 0.45);
+    }
+    .pane-header {
+      background: #0e0e12;
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .pane-body {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+
+    /* Blinking cursor dot for live feed */
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .live-dot {
+      animation: pulse-live 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="bg-term-bg text-term-text text-xs selection:bg-term-amber selection:text-black">
+
+  <!-- ======================================================================
+       1. TOP COMMAND BAR (BLOOMBERG KEY)
+       ====================================================================== -->
+  <header class="h-[40px] bg-[#08080a] border-b border-term-border px-2 flex items-center justify-between gap-2 relative z-50">
+    <!-- Brand + Command Input -->
+    <div class="flex items-center gap-2 flex-1 min-w-0">
+      <div class="flex items-center gap-1.5 px-2 py-0.5 bg-term-amber text-black font-bold tracking-wider text-[11px] shrink-0">
+        <span>TERM//PRO</span>
+      </div>
+
+      <!-- Autocomplete Command Box -->
+      <div class="relative flex-1 max-w-md">
+        <div class="flex items-center border border-term-amber/70 bg-[#1a150b] focus-within:border-term-amber focus-within:bg-[#221b0c]">
+          <span class="px-1.5 text-term-amber font-bold select-none">&gt;</span>
+          <input
+            id="commandInput"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="TICKER OR CMD (AAPL, NVDA, DES, GP, NEWS)..."
+            class="w-full bg-transparent text-term-amber placeholder:text-term-amber/40 text-[11px] font-semibold uppercase py-1 pr-2 outline-none"
+          />
+          <button
+            id="cmdGoBtn"
+            class="px-2 py-1 bg-term-amber text-black font-bold text-[10px] hover:bg-term-orange transition-colors shrink-0"
+            title="Execute Command (Enter / F8)"
+          >
+            GO
+          </button>
+        </div>
+        <!-- Live-filtered Dropdown -->
+        <div
+          id="commandDropdown"
+          class="hidden absolute left-0 right-0 top-full mt-[2px] bg-[#141418] border border-term-amber shadow-2xl max-h-60 overflow-y-auto z-50"
+        ></div>
+      </div>
+
+      <!-- Function Key Badges (Hidden on very small screens) -->
+      <nav class="hidden xl:flex items-center gap-1 shrink-0" aria-label="Function Keys">
+        <button data-fkey="F1" class="fkey-btn px-1.5 py-0.5 border border-term-border bg-term-panel hover:border-term-amber text-[10px] text-term-muted hover:text-term-amber transition-colors">
+          <span class="text-term-amber font-bold">F1</span> HELP
+        </button>
+        <button data-fkey="F2" class="fkey-btn px-1.5 py-0.5 border border-term-border bg-term-panel hover:border-term-amber text-[10px] text-term-muted hover:text-term-amber transition-colors">
+          <span class="text-term-amber font-bold">F2</span> EQTY
+        </button>
+        <button data-fkey="F3" class="fkey-btn px-1.5 py-0.5 border border-term-border bg-term-panel hover:border-term-amber text-[10px] text-term-muted hover:text-term-amber transition-colors">
+          <span class="text-term-amber font-bold">F3</span> RATES
+        </button>
+        <button data-fkey="F4" class="fkey-btn px-1.5 py-0.5 border border-term-border bg-term-panel hover:border-term-amber text-[10px] text-term-muted hover:text-term-amber transition-colors">
+          <span class="text-term-amber font-bold">F4</span> FX
+        </button>
+        <button data-fkey="F8" class="fkey-btn px-1.5 py-0.5 border border-term-amber/60 bg-term-amber/15 hover:bg-term-amber hover:text-black text-[10px] text-term-amber font-bold transition-colors">
+          F8 GO
+        </button>
+      </nav>
+    </div>
+
+    <!-- Right Status: Live Toggle + EST Clock -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="liveToggleBtn"
+        class="flex items-center gap-1.5 px-2 py-0.5 border border-term-green/60 bg-term-green/10 text-term-green text-[10px] font-bold hover:bg-term-green/20 transition-colors"
+        title="Pause / Resume simulated real-time feed"
+      >
+        <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-term-green live-dot"></span>
+        <span id="liveText">LIVE</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 border-l border-term-border pl-2 text-[10px]">
+        <span id="marketStatus" class="text-term-amber font-semibold">PRE-MKT</span>
+        <span id="estClock" class="text-term-text font-semibold">--:--:-- EST</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       2. SCROLLING TOP TICKER TAPE
+       ====================================================================== -->
+  <div class="h-[30px] bg-[#0e0e13] border-b border-term-border overflow-hidden flex items-center relative">
+    <div class="px-2 h-full bg-[#181820] border-r border-term-border flex items-center text-[10px] font-bold text-term-amber shrink-0 z-10">
+      TAPE
+    </div>
+    <div class="overflow-hidden flex-1 h-full flex items-center">
+      <div id="tickerTapeTrack" class="ticker-track flex items-center gap-6 px-4 text-[11px]">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       3. 4-PANE CSS GRID WORKSPACE
+       ====================================================================== -->
+  <main class="terminal-grid w-full bg-term-bg">
+
+    <!-- PANE 1 (TOP-LEFT): WATCHLIST / MARKET MONITOR -->
+    <section id="paneMonitor" class="pane">
+      <div class="pane-header">
+        <div class="flex items-center gap-2">
+          <span class="px-1 bg-term-amber text-black font-bold text-[10px]">MON</span>
+          <span class="text-term-text font-semibold">MARKET MONITOR</span>
+        </div>
+        <div class="flex items-center gap-1" id="watchlistTabs">
+          <button data-cat="ALL" class="wl-tab px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold">ALL</button>
+          <button data-cat="EQTY" class="wl-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">EQTY</button>
+          <button data-cat="RATES" class="wl-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">RATES</button>
+          <button data-cat="FX" class="wl-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">FX/CMDTY</button>
+          <button data-cat="CRYPTO" class="wl-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">CRYPTO</button>
+        </div>
+      </div>
+      <div class="pane-body">
+        <table class="w-full border-collapse text-left text-[11px]">
+          <thead class="sticky top-0 bg-[#15151b] border-b border-term-border text-term-muted text-[10px] z-10">
+            <tr>
+              <th class="py-1 px-2 font-semibold">TICKER</th>
+              <th class="py-1 px-2 font-semibold text-right">LAST</th>
+              <th class="py-1 px-2 font-semibold text-right">CHG</th>
+              <th class="py-1 px-2 font-semibold text-right">%CHG</th>
+              <th class="py-1 px-2 font-semibold text-right hidden sm:table-cell">VOL</th>
+              <th class="py-1 px-2 font-semibold text-right hidden md:table-cell">DAY H/L</th>
+            </tr>
+          </thead>
+          <tbody id="watchlistBody" class="divide-y divide-term-border/50">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANE 2 (TOP-RIGHT): INTERACTIVE CANVAS PRICE CHART (GP) -->
+    <section id="paneChart" class="pane pane-chart">
+      <div class="pane-header flex-wrap gap-1">
+        <div class="flex items-center gap-2">
+          <span class="px-1 bg-term-amber text-black font-bold text-[10px]">GP</span>
+          <span id="chartTicker" class="text-term-amber font-bold text-[12px]">AAPL</span>
+          <span id="chartName" class="text-term-muted text-[10px] hidden sm:inline">APPLE INC.</span>
+        </div>
+        <div class="flex items-center gap-1" id="timeframeButtons">
+          <button data-tf="1D" class="tf-btn px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold">1D</button>
+          <button data-tf="5D" class="tf-btn px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">5D</button>
+          <button data-tf="1M" class="tf-btn px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">1M</button>
+          <button data-tf="3M" class="tf-btn px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">3M</button>
+          <button data-tf="1Y" class="tf-btn px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">1Y</button>
+        </div>
+      </div>
+
+      <!-- Compact OHLC Quote Strip -->
+      <div class="px-2.5 py-1 bg-[#101014] border-b border-term-border flex flex-wrap items-center justify-between gap-2 text-[10px] shrink-0">
+        <div class="flex items-baseline gap-2">
+          <span id="chartLast" class="text-base font-bold text-white">0.00</span>
+          <span id="chartDelta" class="font-semibold">+0.00 (+0.00%)</span>
+        </div>
+        <div class="flex items-center gap-3 text-term-muted">
+          <span>O: <strong id="chartOpen" class="text-term-text">0.00</strong></span>
+          <span>H: <strong id="chartHigh" class="text-term-text">0.00</strong></span>
+          <span>L: <strong id="chartLow" class="text-term-text">0.00</strong></span>
+          <span>PC: <strong id="chartPrevClose" class="text-term-text">0.00</strong></span>
+          <span class="hidden sm:inline">V: <strong id="chartVol" class="text-term-text">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="chartContainer" class="pane-body overflow-hidden relative cursor-crosshair bg-[#0d0d11]">
+        <canvas id="priceChartCanvas" class="w-full h-full block"></canvas>
+        <!-- Hover Crosshair Tooltip -->
+        <div
+          id="chartTooltip"
+          class="hidden pointer-events-none absolute z-20 bg-[#14141a]/95 border border-term-amber px-2 py-1 text-[10px] shadow-xl"
+        >
+          <div id="ttTime" class="text-term-amber font-bold"></div>
+          <div class="flex justify-between gap-3">
+            <span class="text-term-muted">PX:</span>
+            <span id="ttPrice" class="text-white font-semibold"></span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-term-muted">CHG:</span>
+            <span id="ttChg" class="font-semibold"></span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-term-muted">VOL:</span>
+            <span id="ttVol" class="text-term-text"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 3 (BOTTOM-LEFT): SECURITY DESCRIPTION & ORDER BOOK (DES) -->
+    <section id="paneDes" class="pane">
+      <div class="pane-header">
+        <div class="flex items-center gap-2">
+          <span class="px-1 bg-term-amber text-black font-bold text-[10px]">DES</span>
+          <span class="text-term-text font-semibold">SECURITY DESCRIPTION &amp; DEPTH</span>
+        </div>
+        <span id="desSector" class="text-term-amber text-[10px]">TECH / US</span>
+      </div>
+      <div class="pane-body p-2.5 flex flex-col gap-3">
+        <!-- Title & Description -->
+        <div class="border-b border-term-border pb-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <h2 id="desTitle" class="text-sm font-bold text-term-amber">AAPL US Equity — Apple Inc.</h2>
+            <span id="desExchange" class="text-[10px] text-term-muted shrink-0">NASDAQ</span>
+          </div>
+          <p id="desSummary" class="text-[10px] text-term-muted mt-1 leading-relaxed">
+            Loading security profile...
+          </p>
+        </div>
+
+        <!-- Key Financials Grid -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1.5 text-[10px]">
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">MKT CAP</div>
+            <div id="desMktCap" class="text-white font-bold mt-0.5">—</div>
+          </div>
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">P/E (TTM)</div>
+            <div id="desPE" class="text-white font-bold mt-0.5">—</div>
+          </div>
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">EPS (TTM)</div>
+            <div id="desEPS" class="text-white font-bold mt-0.5">—</div>
+          </div>
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">DIV YIELD</div>
+            <div id="desDiv" class="text-white font-bold mt-0.5">—</div>
+          </div>
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">BETA</div>
+            <div id="desBeta" class="text-white font-bold mt-0.5">—</div>
+          </div>
+          <div class="bg-[#0e0e12] border border-term-border p-1.5">
+            <div class="text-term-muted">AVG VOL</div>
+            <div id="desAvgVol" class="text-white font-bold mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- 52-Week Range Bar -->
+        <div class="bg-[#0e0e12] border border-term-border p-2">
+          <div class="flex justify-between text-[10px] mb-1">
+            <span class="text-term-muted">52W LOW: <strong id="des52L" class="text-term-red">0.00</strong></span>
+            <span class="text-term-amber font-semibold">52W RANGE</span>
+            <span class="text-term-muted">52W HIGH: <strong id="des52H" class="text-term-green">0.00</strong></span>
+          </div>
+          <div class="relative h-2 bg-[#1c1c24] w-full">
+            <div id="rangeBarFill" class="h-full bg-gradient-to-r from-term-red/60 via-term-amber/60 to-term-green/60 w-full"></div>
+            <div id="rangeBarMarker" class="absolute top-[-3px] w-1.5 h-3.5 bg-white border border-black" style="left: 50%;"></div>
+          </div>
+        </div>
+
+        <!-- Simulated Order Book (Bid / Ask Depth) -->
+        <div class="flex-1 min-h-[120px] flex flex-col">
+          <div class="flex justify-between text-[10px] text-term-muted mb-1 px-0.5">
+            <span class="text-term-green font-bold">BID DEPTH (SIZE / PX)</span>
+            <span class="text-term-red font-bold">ASK DEPTH (PX / SIZE)</span>
+          </div>
+          <div id="orderBook" class="grid grid-cols-2 gap-1 text-[10px]">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 4 (BOTTOM-RIGHT): LIVE MARKET NEWS WIRE -->
+    <section id="paneNews" class="pane">
+      <div class="pane-header">
+        <div class="flex items-center gap-2">
+          <span class="px-1 bg-term-amber text-black font-bold text-[10px]">NEWS</span>
+          <span class="text-term-text font-semibold">TOP LIVE WIRE</span>
+        </div>
+        <div class="flex items-center gap-1" id="newsTabs">
+          <button data-ncat="ALL" class="nw-tab px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold">ALL</button>
+          <button data-ncat="ACTIVE" class="nw-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">ACTIVE</button>
+          <button data-ncat="MACRO" class="nw-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">MACRO</button>
+          <button data-ncat="RATES" class="nw-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">RATES</button>
+          <button data-ncat="CRYPTO" class="nw-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text">CRYPTO</button>
+        </div>
+      </div>
+      <div id="newsWireBody" class="pane-body divide-y divide-term-border/60">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       F1 HELP MODAL (Zero alert()/confirm() usage)
+       ====================================================================== -->
+  <div id="helpModal" class="hidden fixed inset-0 bg-black/75 z-[100] flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-term-amber w-full max-w-lg shadow-2xl">
+      <div class="bg-term-amber text-black px-3 py-1.5 flex items-center justify-between font-bold text-xs">
+        <span>F1 — TERMINAL COMMAND REFERENCE</span>
+        <button id="closeHelpBtn" class="px-1.5 bg-black text-term-amber hover:bg-neutral-800">ESC / X</button>
+      </div>
+      <div class="p-3 space-y-2 text-[11px]">
+        <p class="text-term-muted">Type any ticker or command into the top <span class="text-term-amber font-bold">&gt;</span> command bar and press <span class="text-white font-bold">Enter</span> or <span class="text-white font-bold">F8</span>:</p>
+        <div class="grid grid-cols-2 gap-1.5 border border-term-border p-2 bg-[#0b0b0e]">
+          <div><span class="text-term-amber font-bold">AAPL / MSFT / NVDA</span> — Load equity</div>
+          <div><span class="text-term-amber font-bold">BTC-USD / SPY</span> — Load crypto/ETF</div>
+          <div><span class="text-term-amber font-bold">DES</span> — Focus Security Description</div>
+          <div><span class="text-term-amber font-bold">GP</span> — Focus Price Chart</div>
+          <div><span class="text-term-amber font-bold">MON</span> — Focus Market Monitor</div>
+          <div><span class="text-term-amber font-bold">NEWS</span> — Focus News Wire</div>
+          <div><span class="text-term-amber font-bold">F2 / F3 / F4</span> — Filter EQTY / RATES / FX</div>
+          <div><span class="text-term-amber font-bold">PAUSE / LIVE</span> — Toggle tick feed</div>
+        </div>
+        <p class="text-[10px] text-term-muted pt-1">
+          Note: All prices, charts, order book levels, and news items are simulated mock data stored in <code>TERMINAL_DATA</code>. Replace the generator functions with your WebSocket or REST API endpoints for live production use.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Status Notification -->
+  <div id="toast" class="hidden fixed bottom-3 right-3 z-[90] bg-[#16161d] border border-term-amber text-term-amber px-3 py-1.5 text-[11px] font-semibold shadow-xl"></div>
+
+  <!-- ======================================================================
+       MODULAR TERMINAL JAVASCRIPT
+       Swap mock data in TERMINAL_DATA or hook startLiveFeed() to a WebSocket
+       ====================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------
+         1. MOCK DATA STORE (Easy to swap with live API / WebSocket feed)
+         -------------------------------------------------------------------- */
+      const TERMINAL_DATA = {
+        securities: [
+          {
+            ticker: 'AAPL', name: 'Apple Inc.', cat: 'EQTY', exchange: 'NASDAQ', sector: 'TECH / US',
+            price: 248.42, prevClose: 245.10, open: 245.80, high: 249.65, low: 244.92, vol: 42815400, avgVol: '51.4M',
+            mktCap: '$3.74T', pe: '33.8x', eps: '$7.35', div: '0.41%', beta: '1.21', w52L: 164.08, w52H: 260.10,
+            decimals: 2, summary: 'Designs, manufactures, and markets smartphones, personal computers, tablets, wearables, and accessories alongside global services.'
+          },
+          {
+            ticker: 'MSFT', name: 'Microsoft Corp.', cat: 'EQTY', exchange: 'NASDAQ', sector: 'SOFTWARE / US',
+            price: 446.85, prevClose: 442.20, open: 443.10, high: 448.90, low: 441.50, vol: 19402100, avgVol: '21.8M',
+            mktCap: '$3.32T', pe: '34.1x', eps: '$13.10', div: '0.74%', beta: '0.92', w52L: 366.50, w52H: 468.35,
+            decimals: 2, summary: 'Develops enterprise cloud infrastructure (Azure), productivity software, operating systems, AI copilots, and gaming platforms.'
+          },
+          {
+            ticker: 'NVDA', name: 'NVIDIA Corp.', cat: 'EQTY', exchange: 'NASDAQ', sector: 'SEMIS / US',
+            price: 141.64, prevClose: 137.40, open: 138.90, high: 143.20, low: 137.95, vol: 184210500, avgVol: '218.0M',
+            mktCap: '$3.47T', pe: '49.2x', eps: '$2.88', div: '0.03%', beta: '1.68', w52L: 75.60, w52H: 152.89,
+            decimals: 2, summary: 'Leading designer of accelerated computing GPUs, data center AI interconnects, networking silicon, and CUDA software ecosystems.'
+          },
+          {
+            ticker: 'TSLA', name: 'Tesla Inc.', cat: 'EQTY', exchange: 'NASDAQ', sector: 'AUTO / EV',
+            price: 389.15, prevClose: 394.60, open: 393.00, high: 396.40, low: 385.10, vol: 71340800, avgVol: '84.2M',
+            mktCap: '$1.24T', pe: '108.4x', eps: '$3.59', div: '0.00%', beta: '2.28', w52L: 138.80, w52H: 488.54,
+            decimals: 2, summary: 'Manufactures electric vehicles, battery energy storage systems, solar generation products, and autonomous driving software.'
+          },
+          {
+            ticker: 'SPY', name: 'SPDR S&P 500 ETF', cat: 'EQTY', exchange: 'NYSE ARCA', sector: 'INDEX ETF',
+            price: 598.72, prevClose: 595.40, open: 596.05, high: 599.85, low: 594.90, vol: 52180300, avgVol: '61.5M',
+            mktCap: '$628.4B', pe: '24.6x', eps: '—', div: '1.22%', beta: '1.00', w52L: 493.20, w52H: 609.07,
+            decimals: 2, summary: 'Tracks the S&P 500 Index, providing liquid intraday exposure to 500 large-capitalization U.S. equities across all sectors.'
+          },
+          {
+            ticker: 'JPM', name: 'JPMorgan Chase', cat: 'EQTY', exchange: 'NYSE', sector: 'BANKS / US',
+            price: 242.30, prevClose: 240.15, open: 240.80, high: 243.40, low: 239.70, vol: 7820400, avgVol: '9.1M',
+            mktCap: '$682.1B', pe: '13.4x', eps: '$18.08', div: '2.06%', beta: '1.09', w52L: 165.40, w52H: 254.31,
+            decimals: 2, summary: 'Global financial services institution providing investment banking, consumer & community banking, asset management, and trading.'
+          },
+          {
+            ticker: 'US10Y', name: 'US 10Y Treasury Yield', cat: 'RATES', exchange: 'UST', sector: 'SOVEREIGN RATES',
+            price: 4.524, prevClose: 4.558, open: 4.552, high: 4.568, low: 4.510, vol: 1245000, avgVol: '1.4M',
+            mktCap: '—', pe: '—', eps: '—', div: '4.52%', beta: '—', w52L: 3.600, w52H: 4.739,
+            decimals: 3, summary: 'Benchmark 10-year U.S. Treasury yield, widely used as the risk-free reference rate for global fixed income and equity valuation.'
+          },
+          {
+            ticker: 'US02Y', name: 'US 2Y Treasury Yield', cat: 'RATES', exchange: 'UST', sector: 'SOVEREIGN RATES',
+            price: 4.281, prevClose: 4.265, open: 4.270, high: 4.298, low: 4.251, vol: 980200, avgVol: '1.1M',
+            mktCap: '—', pe: '—', eps: '—', div: '4.28%', beta: '—', w52L: 3.495, w52H: 5.042,
+            decimals: 3, summary: 'Policy-sensitive 2-year U.S. Treasury yield reflecting near-term Federal Reserve interest rate expectations.'
+          },
+          {
+            ticker: 'EUR/USD', name: 'Euro / US Dollar', cat: 'FX', exchange: 'FX SPOT', sector: 'G10 FX',
+            price: 1.0418, prevClose: 1.0392, open: 1.0398, high: 1.0442, low: 1.0379, vol: 842000, avgVol: '920K',
+            mktCap: '—', pe: '—', eps: '—', div: '—', beta: '—', w52L: 1.0185, w52H: 1.1214,
+            decimals: 4, summary: 'Spot exchange rate representing the value of one Euro expressed in U.S. Dollars; the world’s most actively traded currency pair.'
+          },
+          {
+            ticker: 'WTI', name: 'WTI Crude Oil Front', cat: 'FX', exchange: 'NYMEX', sector: 'ENERGY / CMDTY',
+            price: 73.84, prevClose: 72.90, open: 73.12, high: 74.35, low: 72.60, vol: 342100, avgVol: '390K',
+            mktCap: '—', pe: '—', eps: '—', div: '—', beta: '—', w52L: 65.27, w52H: 87.67,
+            decimals: 2, summary: 'West Texas Intermediate light sweet crude oil front-month futures contract traded on NYMEX.'
+          },
+          {
+            ticker: 'XAU/USD', name: 'Gold Spot', cat: 'FX', exchange: 'CMDTY', sector: 'PRECIOUS METALS',
+            price: 2664.20, prevClose: 2648.50, open: 2650.00, high: 2671.80, low: 2642.10, vol: 218400, avgVol: '250K',
+            mktCap: '—', pe: '—', eps: '—', div: '—', beta: '—', w52L: 1984.30, w52H: 2790.15,
+            decimals: 2, summary: 'Spot price for one troy ounce of physical gold bullion quoted in U.S. Dollars.'
+          },
+          {
+            ticker: 'BTC-USD', name: 'Bitcoin / US Dollar', cat: 'CRYPTO', exchange: '24/7 SPOT', sector: 'DIGITAL ASSETS',
+            price: 96420.50, prevClose: 94180.00, open: 94350.00, high: 97150.00, low: 93890.00, vol: 28410, avgVol: '34.2K',
+            mktCap: '$1.91T', pe: '—', eps: '—', div: '0.00%', beta: '1.85', w52L: 38505.00, w52H: 108353.00,
+            decimals: 2, summary: 'Decentralized peer-to-peer digital asset operating on a proof-of-work blockchain with a fixed 21 million coin supply cap.'
+          }
+        ],
+
+        tapeIndices: [
+          { ticker: 'S&P 500', price: 5982.40, chgPct: 0.56, dec: 2 },
+          { ticker: 'NASDAQ', price: 19624.85, chgPct: 0.84, dec: 2 },
+          { ticker: 'DOW', price: 42915.10, chgPct: 0.21, dec: 2 },
+          { ticker: 'US 10Y', price: 4.524, chgPct: -0.75, dec: 3 },
+          { ticker: 'DXY', price: 108.14, chgPct: -0.18, dec: 2 },
+          { ticker: 'WTI CRUDE', price: 73.84, chgPct: 1.29, dec: 2 },
+          { ticker: 'GOLD', price: 2664.20, chgPct: 0.59, dec: 2 },
+          { ticker: 'BTC/USD', price: 96420.50, chgPct: 2.38, dec: 2 }
+        ],
+
+        news: [
+          {
+            id: 1, time: '09:14', cat: 'MACRO', ticker: 'SPY',
+            headline: 'US Equity Futures Edge Higher Ahead of ISM Manufacturing Print',
+            summary: 'S&P 500 and Nasdaq-100 futures traded modestly in the green in early New York hours as desks positioned for the first manufacturing survey of the year and upcoming labor market releases.'
+          },
+          {
+            id: 2, time: '09:08', cat: 'EQUITIES', ticker: 'NVDA',
+            headline: 'NVDA Leads Mega-Cap Semis on Hyperscaler Capex Guidance Update',
+            summary: 'Cloud infrastructure spending checks point to sustained demand for next-generation rack-scale AI accelerators through the first half of the year, lifting semiconductor suppliers.'
+          },
+          {
+            id: 3, time: '08:52', cat: 'RATES', ticker: 'US10Y',
+            headline: '10-Year Treasury Yield Eases to 4.52% as Sovereign Buyers Step In',
+            summary: 'Long-end Treasuries found dip-buying interest following overnight European bond gains. Traders are pricing roughly two 25bps rate adjustments over the next twelve months.'
+          },
+          {
+            id: 4, time: '08:41', cat: 'CRYPTO', ticker: 'BTC-USD',
+            headline: 'Bitcoin Reclaims $96,000 Level Amid Steady Spot ETF Inflows',
+            summary: 'Digital asset liquidity improved sharply after the holiday lull, with perpetual funding rates remaining neutral and institutional spot desks reporting net buy interest.'
+          },
+          {
+            id: 5, time: '08:27', cat: 'EQUITIES', ticker: 'AAPL',
+            headline: 'AAPL Services Revenue Run-Rate Seen Supporting Gross Margin Expansion',
+            summary: 'Sell-side analysts highlighted resilient App Store and cloud subscription growth as a buffer against seasonal hardware shipment fluctuations in Q1.'
+          },
+          {
+            id: 6, time: '08:12', cat: 'MACRO', ticker: 'WTI',
+            headline: 'WTI Crude Firms Above $73.80/bbl on Tighter Cushing Inventory Draw',
+            summary: 'Front-month crude futures extended gains after weekly inventory data signaled lower commercial stockpiles at the key Oklahoma delivery hub.'
+          },
+          {
+            id: 7, time: '07:55', cat: 'EQUITIES', ticker: 'MSFT',
+            headline: 'MSFT Azure AI Adoption Accelerates Across Enterprise Financial Clients',
+            summary: 'New survey data indicates growing production deployments of copilot workflows across tier-one banks and asset managers seeking compliance-ready automation.'
+          },
+          {
+            id: 8, time: '07:38', cat: 'RATES', ticker: 'US02Y',
+            headline: '2s10s Yield Curve Steepens Slightly to +24bps in Early London Trade',
+            summary: 'Front-end yields held steady near 4.28% while the belly and long end modestly outperformed, keeping the curve positively sloped.'
+          }
+        ],
+
+        commands: [
+          { cmd: 'DES', desc: 'Security Description & Order Book' },
+          { cmd: 'GP', desc: 'Interactive Price Chart (Graph Price)' },
+          { cmd: 'MON', desc: 'Market Monitor / Watchlist' },
+          { cmd: 'NEWS', desc: 'Live Market News Wire' },
+          { cmd: 'HELP', desc: 'Command Reference (F1)' }
+        ]
+      };
+
+      /* --------------------------------------------------------------------
+         2. TERMINAL STATE
+         -------------------------------------------------------------------- */
+      const state = {
+        activeTicker: 'AAPL',
+        watchlistCat: 'ALL',
+        newsCat: 'ALL',
+        timeframe: '1D',
+        isLive: true,
+        expandedNewsId: 1,
+        chartPoints: [],
+        hoverIndex: -1,
+        tickTimer: null
+      };
+
+      /* --------------------------------------------------------------------
+         3. UTILITY HELPERS
+         -------------------------------------------------------------------- */
+      const fmtNum = (val, dec = 2) => {
+        if (val === null || val === undefined || isNaN(val)) return '—';
+        return Number(val).toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+      };
+
+      const fmtVol = (v) => {
+        if (!v && v !== 0) return '—';
+        if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+        if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+        return String(Math.round(v));
+      };
+
+      const getActiveSec = () =>
+        TERMINAL_DATA.securities.find(s => s.ticker === state.activeTicker) || TERMINAL_DATA.securities[0];
+
+      const showToast = (msg) => {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      };
+
+      /* --------------------------------------------------------------------
+         4. CLOCK & MARKET STATUS (EST)
+         -------------------------------------------------------------------- */
+      const updateClock = () => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', {
+          timeZone: 'America/New_York',
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        document.getElementById('estClock').textContent = `${timeStr} EST`;
+
+        const h = parseInt(timeStr.slice(0, 2), 10);
+        const m = parseInt(timeStr.slice(3, 5), 10);
+        const mins = h * 60 + m;
+        const statusEl = document.getElementById('marketStatus');
+        if (mins >= 570 && mins < 960) {
+          statusEl.textContent = 'MKT OPEN';
+          statusEl.className = 'text-term-green font-semibold';
+        } else if (mins >= 240 && mins < 570) {
+          statusEl.textContent = 'PRE-MKT';
+          statusEl.className = 'text-term-amber font-semibold';
+        } else {
+          statusEl.textContent = 'AFTER-HRS';
+          statusEl.className = 'text-term-muted font-semibold';
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         5. TICKER TAPE
+         -------------------------------------------------------------------- */
+      const renderTape = () => {
+        const track = document.getElementById('tickerTapeTrack');
+        const itemsHtml = TERMINAL_DATA.tapeIndices.map((idx, i) => {
+          const isUp = idx.chgPct >= 0;
+          const colorClass = isUp ? 'text-term-green' : 'text-term-red';
+          const sign = isUp ? '+' : '';
+          return `
+            <div class="flex items-center gap-1.5 whitespace-nowrap" data-tape-idx="${i}">
+              <span class="text-term-amber font-bold">${idx.ticker}</span>
+              <span class="text-white font-semibold">${fmtNum(idx.price, idx.dec)}</span>
+              <span class="${colorClass} font-semibold">${sign}${idx.chgPct.toFixed(2)}%</span>
+            </div>
+          `;
+        }).join('');
+        // Duplicate for seamless marquee loop
+        track.innerHTML = itemsHtml + itemsHtml;
+      };
+
+      /* --------------------------------------------------------------------
+         6. WATCHLIST / MARKET MONITOR
+         -------------------------------------------------------------------- */
+      const renderWatchlist = () => {
+        const tbody = document.getElementById('watchlistBody');
+        const list = state.watchlistCat === 'ALL'
+          ? TERMINAL_DATA.securities
+          : TERMINAL_DATA.securities.filter(s => s.cat === state.watchlistCat);
+
+        tbody.innerHTML = list.map(sec => {
+          const chg = sec.price - sec.prevClose;
+          const chgPct = (chg / sec.prevClose) * 100;
+          const isUp = chg >= 0;
+          const colorClass = isUp ? 'text-term-green' : 'text-term-red';
+          const sign = isUp ? '+' : '';
+          const isActive = sec.ticker === state.activeTicker;
+
+          return `
+            <tr
+              data-ticker="${sec.ticker}"
+              class="cursor-pointer transition-colors ${isActive ? 'bg-term-amber/15 border-l-2 border-l-term-amber' : 'hover:bg-[#191922]'}"
+            >
+              <td class="py-1.5 px-2">
+                <div class="font-bold ${isActive ? 'text-term-amber' : 'text-white'}">${sec.ticker}</div>
+                <div class="text-[9px] text-term-muted truncate max-w-[95px]">${sec.name}</div>
+              </td>
+              <td class="py-1.5 px-2 text-right font-semibold text-white wl-px" data-px="${sec.ticker}">${fmtNum(sec.price, sec.decimals)}</td>
+              <td class="py-1.5 px-2 text-right ${colorClass} font-semibold wl-chg" data-chg="${sec.ticker}">${sign}${fmtNum(chg, sec.decimals)}</td>
+              <td class="py-1.5 px-2 text-right ${colorClass} font-semibold wl-pct" data-pct="${sec.ticker}">${sign}${chgPct.toFixed(2)}%</td>
+              <td class="py-1.5 px-2 text-right text-term-muted hidden sm:table-cell">${fmtVol(sec.vol)}</td>
+              <td class="py-1.5 px-2 text-right text-[10px] text-term-muted hidden md:table-cell">${fmtNum(sec.high, sec.decimals)} / ${fmtNum(sec.low, sec.decimals)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr').forEach(tr => {
+          tr.addEventListener('click', () => {
+            selectSecurity(tr.dataset.ticker);
+          });
+        });
+      };
+
+      /* --------------------------------------------------------------------
+         7. INTERACTIVE CANVAS PRICE CHART (GP)
+         -------------------------------------------------------------------- */
+      const generateChartSeries = (sec, tf) => {
+        const counts = { '1D': 78, '5D': 65, '1M': 30, '3M': 60, '1Y': 120 };
+        const volMult = { '1D': 0.0025, '5D': 0.006, '1M': 0.012, '3M': 0.018, '1Y': 0.025 };
+        const n = counts[tf] || 78;
+        const volatility = volMult[tf] || 0.003;
+
+        const pts = [];
+        let p = sec.prevClose * (1 + (Math.random() - 0.5) * volatility * 4);
+        const now = new Date();
+
+        for (let i = 0; i < n; i++) {
+          const drift = (sec.price - p) / Math.max(1, (n - i));
+          p = p + drift * 0.65 + (Math.random() - 0.49) * sec.price * volatility;
+          if (i === n - 1) p = sec.price;
+
+          let label = '';
+          if (tf === '1D') {
+            const mins = 570 + Math.round((i / (n - 1)) * 390);
+            const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+            const mm = String(mins % 60).padStart(2, '0');
+            label = `${hh}:${mm}`;
+          } else {
+            const d = new Date(now);
+            const daysBack = tf === '5D' ? (5 * (n - i) / n) : tf === '1M' ? (n - i) : tf === '3M' ? (n - i) * 1.5 : (n - i) * 3;
+            d.setDate(d.getDate() - Math.round(daysBack));
+            label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          }
+
+          pts.push({
+            label,
+            price: p,
+            vol: (sec.vol / n) * (0.4 + Math.random() * 1.4)
+          });
+        }
+        return pts;
+      };
+
+      const renderChartHeader = (sec) => {
+        const chg = sec.price - sec.prevClose;
+        const chgPct = (chg / sec.prevClose) * 100;
+        const isUp = chg >= 0;
+        const sign = isUp ? '+' : '';
+
+        document.getElementById('chartTicker').textContent = sec.ticker;
+        document.getElementById('chartName').textContent = sec.name.toUpperCase();
+        document.getElementById('chartLast').textContent = fmtNum(sec.price, sec.decimals);
+        const deltaEl = document.getElementById('chartDelta');
+        deltaEl.textContent = `${sign}${fmtNum(chg, sec.decimals)} (${sign}${chgPct.toFixed(2)}%)`;
+        deltaEl.className = `font-semibold ${isUp ? 'text-term-green' : 'text-term-red'}`;
+
+        document.getElementById('chartOpen').textContent = fmtNum(sec.open, sec.decimals);
+        document.getElementById('chartHigh').textContent = fmtNum(sec.high, sec.decimals);
+        document.getElementById('chartLow').textContent = fmtNum(sec.low, sec.decimals);
+        document.getElementById('chartPrevClose').textContent = fmtNum(sec.prevClose, sec.decimals);
+        document.getElementById('chartVol').textContent = fmtVol(sec.vol);
+      };
+
+      const drawPriceChart = () => {
+        const container = document.getElementById('chartContainer');
+        const canvas = document.getElementById('priceChartCanvas');
+        if (!container || !canvas || !state.chartPoints.length) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w < 10 || h < 10) return;
+
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const sec = getActiveSec();
+        const pts = state.chartPoints;
+        const padL = 8;
+        const padR = 58;
+        const padT = 14;
+        const padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const volH = plotH * 0.22;
+
+        // Clear
+        ctx.fillStyle = '#0d0d11';
+        ctx.fillRect(0, 0, w, h);
+
+        // Min / Max price
+        let minP = Math.min(...pts.map(p => p.price), sec.prevClose);
+        let maxP = Math.max(...pts.map(p => p.price), sec.prevClose);
+        const padP = (maxP - minP) * 0.08 || maxP * 0.01;
+        minP -= padP;
+        maxP += padP;
+        const maxV = Math.max(...pts.map(p => p.vol), 1);
+
+        const xAt = (i) => padL + (i / (pts.length - 1)) * plotW;
+        const yAt = (p) => padT + (1 - (p - minP) / (maxP - minP)) * (plotH - volH * 0.35);
+
+        // Horizontal gridlines & Y-axis labels
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        const gridSteps = 5;
+        for (let i = 0; i <= gridSteps; i++) {
+          const val = minP + (i / gridSteps) * (maxP - minP);
+          const y = yAt(val);
+          ctx.strokeStyle = '#1d1d26';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#757586';
+          ctx.fillText(fmtNum(val, sec.decimals), padL + plotW + 6, y + 3);
+        }
+
+        // Previous close dashed line
+        const yPrev = yAt(sec.prevClose);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 153, 0, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, yPrev);
+        ctx.lineTo(padL + plotW, yPrev);
+        ctx.stroke();
+        ctx.restore();
+
+        // Volume histogram bars
+        const barW = Math.max(2, plotW / pts.length - 1.5);
+        pts.forEach((pt, i) => {
+          const x = xAt(i) - barW / 2;
+          const bh = (pt.vol / maxV) * volH;
+          const isUpBar = i === 0 || pt.price >= pts[i - 1].price;
+          ctx.fillStyle = isUpBar ? 'rgba(0, 200, 83, 0.22)' : 'rgba(255, 59, 48, 0.22)';
+          ctx.fillRect(x, padT + plotH - bh, barW, bh);
+        });
+
+        // Price line color
+        const isPos = sec.price >= sec.prevClose;
+        const lineColor = isPos ? '#00c853' : '#ff3b30';
+
+        // Gradient Area Fill
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+        grad.addColorStop(0, isPos ? 'rgba(0, 200, 83, 0.22)' : 'rgba(255, 59, 48, 0.22)');
+        grad.addColorStop(1, 'rgba(13, 13, 17, 0.0)');
+
+        ctx.beginPath();
+        pts.forEach((pt, i) => {
+          const x = xAt(i);
+          const y = yAt(pt.price);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Crisp Line Stroke
+        ctx.beginPath();
+        pts.forEach((pt, i) => {
+          const x = xAt(i);
+          const y = yAt(pt.price);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Last price highlight badge on Y-axis
+        const lastY = yAt(sec.price);
+        ctx.fillStyle = lineColor;
+        ctx.fillRect(padL + plotW + 2, lastY - 8, padR - 4, 16);
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText(fmtNum(sec.price, sec.decimals), padL + plotW + 5, lastY + 3.5);
+
+        // X-axis labels
+        ctx.fillStyle = '#757586';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        const xTicks = 5;
+        for (let i = 0; i <= xTicks; i++) {
+          const idx = Math.min(pts.length - 1, Math.round((i / xTicks) * (pts.length - 1)));
+          ctx.textAlign = i === 0 ? 'left' : i === xTicks ? 'right' : 'center';
+          ctx.fillText(pts[idx].label, xAt(idx), h - 6);
+        }
+
+        // Hover crosshair
+        if (state.hoverIndex >= 0 && state.hoverIndex < pts.length) {
+          const pt = pts[state.hoverIndex];
+          const hx = xAt(state.hoverIndex);
+          const hy = yAt(pt.price);
+          ctx.save();
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = '#ff9900';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.moveTo(padL, hy);
+          ctx.lineTo(padL + plotW, hy);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#ff9900';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+
+      const initChartHover = () => {
+        const container = document.getElementById('chartContainer');
+        const tooltip = document.getElementById('chartTooltip');
+
+        const handleMove = (clientX, clientY) => {
+          const rect = container.getBoundingClientRect();
+          const mx = clientX - rect.left;
+          const plotW = rect.width - 66;
+          const pts = state.chartPoints;
+          if (!pts.length) return;
+
+          const rel = Math.max(0, Math.min(1, (mx - 8) / plotW));
+          const idx = Math.round(rel * (pts.length - 1));
+          state.hoverIndex = idx;
+          drawPriceChart();
+
+          const sec = getActiveSec();
+          const pt = pts[idx];
+          const chg = pt.price - sec.prevClose;
+          const chgPct = (chg / sec.prevClose) * 100;
+          const sign = chg >= 0 ? '+' : '';
+
+          document.getElementById('ttTime').textContent = `${sec.ticker} • ${pt.label}`;
+          document.getElementById('ttPrice').textContent = fmtNum(pt.price, sec.decimals);
+          const ttChg = document.getElementById('ttChg');
+          ttChg.textContent = `${sign}${fmtNum(chg, sec.decimals)} (${sign}${chgPct.toFixed(2)}%)`;
+          ttChg.className = `font-semibold ${chg >= 0 ? 'text-term-green' : 'text-term-red'}`;
+          document.getElementById('ttVol').textContent = fmtVol(pt.vol);
+
+          tooltip.classList.remove('hidden');
+          const tx = mx > rect.width * 0.65 ? mx - tooltip.offsetWidth - 14 : mx + 14;
+          const ty = Math.max(8, Math.min(rect.height - tooltip.offsetHeight - 8, clientY - rect.top - 24));
+          tooltip.style.left = `${tx}px`;
+          tooltip.style.top = `${ty}px`;
+        };
+
+        container.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+        container.addEventListener('touchmove', (e) => {
+          if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        container.addEventListener('mouseleave', () => {
+          state.hoverIndex = -1;
+          tooltip.classList.add('hidden');
+          drawPriceChart();
+        });
+      };
+
+      /* --------------------------------------------------------------------
+         8. SECURITY DESCRIPTION & ORDER BOOK (DES)
+         -------------------------------------------------------------------- */
+      const renderDescription = (sec) => {
+        document.getElementById('desTitle').textContent = `${sec.ticker} — ${sec.name}`;
+        document.getElementById('desExchange').textContent = sec.exchange;
+        document.getElementById('desSector').textContent = sec.sector;
+        document.getElementById('desSummary').textContent = sec.summary;
+
+        document.getElementById('desMktCap').textContent = sec.mktCap;
+        document.getElementById('desPE').textContent = sec.pe;
+        document.getElementById('desEPS').textContent = sec.eps;
+        document.getElementById('desDiv').textContent = sec.div;
+        document.getElementById('desBeta').textContent = sec.beta;
+        document.getElementById('desAvgVol').textContent = sec.avgVol;
+
+        document.getElementById('des52L').textContent = fmtNum(sec.w52L, sec.decimals);
+        document.getElementById('des52H').textContent = fmtNum(sec.w52H, sec.decimals);
+        const pct52 = Math.max(0, Math.min(100, ((sec.price - sec.w52L) / (sec.w52H - sec.w52L || 1)) * 100));
+        document.getElementById('rangeBarMarker').style.left = `calc(${pct52}% - 3px)`;
+
+        // Level-2 simulated Bid/Ask depth
+        const book = document.getElementById('orderBook');
+        const step = sec.decimals >= 3 ? 0.002 : (sec.price > 1000 ? 5.0 : 0.05);
+        let html = '';
+        for (let i = 0; i < 5; i++) {
+          const bidPx = sec.price - step * (i + 1);
+          const askPx = sec.price + step * (i + 1);
+          const bidSz = Math.round((120 + Math.random() * 900) * (1 + i * 0.2));
+          const askSz = Math.round((120 + Math.random() * 900) * (1 + i * 0.2));
+          const bidW = Math.min(100, (bidSz / 1600) * 100);
+          const askW = Math.min(100, (askSz / 1600) * 100);
+
+          html += `
+            <div class="relative flex justify-between items-center px-1.5 py-0.5 bg-[#0e0e12] border border-term-border/50 overflow-hidden">
+              <div class="absolute right-0 top-0 bottom-0 bg-term-green/18" style="width:${bidW}%"></div>
+              <span class="relative text-term-muted">${bidSz}</span>
+              <span class="relative text-term-green font-semibold">${fmtNum(bidPx, sec.decimals)}</span>
+            </div>
+            <div class="relative flex justify-between items-center px-1.5 py-0.5 bg-[#0e0e12] border border-term-border/50 overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 bg-term-red/18" style="width:${askW}%"></div>
+              <span class="relative text-term-red font-semibold">${fmtNum(askPx, sec.decimals)}</span>
+              <span class="relative text-term-muted">${askSz}</span>
+            </div>
+          `;
+        }
+        book.innerHTML = html;
+      };
+
+      /* --------------------------------------------------------------------
+         9. LIVE MARKET NEWS WIRE
+         -------------------------------------------------------------------- */
+      const renderNews = () => {
+        const container = document.getElementById('newsWireBody');
+        let items = TERMINAL_DATA.news;
+        if (state.newsCat === 'ACTIVE') {
+          items = items.filter(n => n.ticker === state.activeTicker);
+          if (!items.length) items = TERMINAL_DATA.news.slice(0, 3);
+        } else if (state.newsCat !== 'ALL') {
+          items = items.filter(n => n.cat === state.newsCat);
+        }
+
+        container.innerHTML = items.map(n => {
+          const isOpen = n.id === state.expandedNewsId;
+          return `
+            <article class="p-2 hover:bg-[#181820] cursor-pointer transition-colors news-item" data-nid="${n.id}">
+              <div class="flex items-start gap-2">
+                <span class="text-term-muted text-[10px] shrink-0 pt-[1px]">${n.time}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="px-1 bg-[#1e1e28] border border-term-border text-[9px] text-term-cyan font-bold">${n.cat}</span>
+                    <span class="text-[9px] text-term-muted font-bold">${n.ticker}</span>
+                  </div>
+                  <h3 class="text-[11px] font-semibold text-term-amber leading-snug hover:underline">
+                    ${n.headline}
+                  </h3>
+                  ${isOpen ? `<p class="mt-1.5 text-[10px] text-term-text/85 leading-relaxed border-l-2 border-term-amber pl-2">${n.summary}</p>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.news-item').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = Number(el.dataset.nid);
+            state.expandedNewsId = state.expandedNewsId === id ? null : id;
+            renderNews();
+          });
+        });
+      };
+
+      /* --------------------------------------------------------------------
+         10. SECURITY SELECTION & COMMAND EXECUTION
+         -------------------------------------------------------------------- */
+      const selectSecurity = (ticker) => {
+        const found = TERMINAL_DATA.securities.find(s => s.ticker === ticker.toUpperCase());
+        if (!found) return false;
+        state.activeTicker = found.ticker;
+        state.chartPoints = generateChartSeries(found, state.timeframe);
+        renderWatchlist();
+        renderChartHeader(found);
+        drawPriceChart();
+        renderDescription(found);
+        if (state.newsCat === 'ACTIVE') renderNews();
+        return true;
+      };
+
+      const executeCommand = (raw) => {
+        const cmd = raw.trim().toUpperCase();
+        if (!cmd) return;
+
+        if (selectSecurity(cmd)) {
+          showToast(`LOADED ${cmd} <EQUITY>`);
+        } else if (cmd === 'HELP') {
+          document.getElementById('helpModal').classList.remove('hidden');
+        } else if (cmd === 'DES') {
+          document.getElementById('paneDes').scrollIntoView({ behavior: 'smooth' });
+          showToast('PANEL: SECURITY DESCRIPTION (DES)');
+        } else if (cmd === 'GP') {
+          document.getElementById('paneChart').scrollIntoView({ behavior: 'smooth' });
+          showToast('PANEL: PRICE CHART (GP)');
+        } else if (cmd === 'MON') {
+          document.getElementById('paneMonitor').scrollIntoView({ behavior: 'smooth' });
+          showToast('PANEL: MARKET MONITOR (MON)');
+        } else if (cmd === 'NEWS') {
+          document.getElementById('paneNews').scrollIntoView({ behavior: 'smooth' });
+          showToast('PANEL: NEWS WIRE');
+        } else if (cmd === 'PAUSE') {
+          if (state.isLive) toggleLiveFeed();
+        } else if (cmd === 'LIVE') {
+          if (!state.isLive) toggleLiveFeed();
+        } else {
+          showToast(`UNKNOWN CMD / TICKER: ${cmd}`);
+        }
+        document.getElementById('commandInput').value = '';
+        document.getElementById('commandDropdown').classList.add('hidden');
+      };
+
+      const initCommandBar = () => {
+        const input = document.getElementById('commandInput');
+        const dd = document.getElementById('commandDropdown');
+        const goBtn = document.getElementById('cmdGoBtn');
+
+        const updateDropdown = () => {
+          const q = input.value.trim().toUpperCase();
+          if (!q) {
+            dd.classList.add('hidden');
+            return;
+          }
+          const matches = [
+            ...TERMINAL_DATA.securities
+              .filter(s => s.ticker.includes(q) || s.name.toUpperCase().includes(q))
+              .map(s => ({ key: s.ticker, label: `${s.ticker} — ${s.name}`, tag: s.cat })),
+            ...TERMINAL_DATA.commands
+              .filter(c => c.cmd.includes(q) || c.desc.toUpperCase().includes(q))
+              .map(c => ({ key: c.cmd, label: `${c.cmd} — ${c.desc}`, tag: 'CMD' }))
+          ].slice(0, 8);
+
+          if (!matches.length) {
+            dd.classList.add('hidden');
+            return;
+          }
+
+          dd.innerHTML = matches.map(m => `
+            <button data-pick="${m.key}" class="w-full text-left px-2.5 py-1.5 hover:bg-term-amber hover:text-black flex items-center justify-between text-[11px] border-b border-term-border/40">
+              <span class="font-semibold">${m.label}</span>
+              <span class="text-[9px] px-1 border border-current opacity-80">${m.tag}</span>
+            </button>
+          `).join('');
+          dd.classList.remove('hidden');
+
+          dd.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => executeCommand(btn.dataset.pick));
+          });
+        };
+
+        input.addEventListener('input', updateDropdown);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') executeCommand(input.value);
+          if (e.key === 'Escape') dd.classList.add('hidden');
+        });
+        goBtn.addEventListener('click', () => executeCommand(input.value));
+
+        document.addEventListener('click', (e) => {
+          if (!input.contains(e.target) && !dd.contains(e.target)) dd.classList.add('hidden');
+        });
+      };
+
+      /* --------------------------------------------------------------------
+         11. SIMULATED REAL-TIME LIVE TICK ENGINE
+         -------------------------------------------------------------------- */
+      const runLiveTick = () => {
+        if (!state.isLive) return;
+
+        // Update 2–3 random securities per tick
+        const count = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < count; i++) {
+          const sec = TERMINAL_DATA.securities[Math.floor(Math.random() * TERMINAL_DATA.securities.length)];
+          const dir = Math.random() > 0.48 ? 1 : -1;
+          const pctMove = (0.0003 + Math.random() * 0.0012) * dir;
+          const oldPx = sec.price;
+          sec.price = Math.max(0.01, sec.price * (1 + pctMove));
+          sec.high = Math.max(sec.high, sec.price);
+          sec.low = Math.min(sec.low, sec.price);
+          sec.vol += Math.round(Math.random() * 8500);
+
+          const chg = sec.price - sec.prevClose;
+          const chgPct = (chg / sec.prevClose) * 100;
+          const flashClass = sec.price >= oldPx ? 'tick-up' : 'tick-down';
+          const colorClass = chg >= 0 ? 'text-term-green' : 'text-term-red';
+          const sign = chg >= 0 ? '+' : '';
+
+          // Update Watchlist cell in-place with flash
+          const pxCell = document.querySelector(`[data-px="${sec.ticker}"]`);
+          const chgCell = document.querySelector(`[data-chg="${sec.ticker}"]`);
+          const pctCell = document.querySelector(`[data-pct="${sec.ticker}"]`);
+          if (pxCell) {
+            pxCell.textContent = fmtNum(sec.price, sec.decimals);
+            pxCell.classList.remove('tick-up', 'tick-down');
+            void pxCell.offsetWidth; // trigger reflow for animation restart
+            pxCell.classList.add(flashClass);
+          }
+          if (chgCell) {
+            chgCell.textContent = `${sign}${fmtNum(chg, sec.decimals)}`;
+            chgCell.className = `py-1.5 px-2 text-right font-semibold wl-chg ${colorClass}`;
+          }
+          if (pctCell) {
+            pctCell.textContent = `${sign}${chgPct.toFixed(2)}%`;
+            pctCell.className = `py-1.5 px-2 text-right font-semibold wl-pct ${colorClass}`;
+          }
+
+          // If active security ticked, update chart + header
+          if (sec.ticker === state.activeTicker) {
+            if (state.chartPoints.length) {
+              state.chartPoints[state.chartPoints.length - 1].price = sec.price;
+            }
+            renderChartHeader(sec);
+            drawPriceChart();
+          }
+        }
+      };
+
+      const toggleLiveFeed = () => {
+        state.isLive = !state.isLive;
+        const btn = document.getElementById('liveToggleBtn');
+        const dot = document.getElementById('liveDot');
+        const txt = document.getElementById('liveText');
+
+        if (state.isLive) {
+          btn.className = 'flex items-center gap-1.5 px-2 py-0.5 border border-term-green/60 bg-term-green/10 text-term-green text-[10px] font-bold hover:bg-term-green/20 transition-colors';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-term-green live-dot';
+          txt.textContent = 'LIVE';
+          showToast('FEED RESUMED');
+        } else {
+          btn.className = 'flex items-center gap-1.5 px-2 py-0.5 border border-term-amber/60 bg-term-amber/10 text-term-amber text-[10px] font-bold hover:bg-term-amber/20 transition-colors';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-term-amber';
+          txt.textContent = 'PAUSED';
+          showToast('FEED PAUSED');
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         12. EVENT WIRING & INITIALIZATION
+         -------------------------------------------------------------------- */
+      const bindUIEvents = () => {
+        // Live toggle
+        document.getElementById('liveToggleBtn').addEventListener('click', toggleLiveFeed);
+
+        // Watchlist filter tabs
+        document.querySelectorAll('.wl-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.watchlistCat = btn.dataset.cat;
+            document.querySelectorAll('.wl-tab').forEach(b => {
+              b.className = 'wl-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text';
+            });
+            btn.className = 'wl-tab px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold';
+            renderWatchlist();
+          });
+        });
+
+        // Timeframe buttons
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.timeframe = btn.dataset.tf;
+            document.querySelectorAll('.tf-btn').forEach(b => {
+              b.className = 'tf-btn px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text';
+            });
+            btn.className = 'tf-btn px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold';
+            state.chartPoints = generateChartSeries(getActiveSec(), state.timeframe);
+            drawPriceChart();
+          });
+        });
+
+        // News filter tabs
+        document.querySelectorAll('.nw-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.newsCat = btn.dataset.ncat;
+            document.querySelectorAll('.nw-tab').forEach(b => {
+              b.className = 'nw-tab px-1.5 py-0.5 text-[10px] text-term-muted hover:text-term-text';
+            });
+            btn.className = 'nw-tab px-1.5 py-0.5 text-[10px] bg-term-amber text-black font-bold';
+            renderNews();
+          });
+        });
+
+        // Function key badges + keyboard shortcuts
+        const handleFKey = (key) => {
+          if (key === 'F1') {
+            document.getElementById('helpModal').classList.remove('hidden');
+          } else if (key === 'F2') {
+            document.querySelector('.wl-tab[data-cat="EQTY"]').click();
+            showToast('FILTER: EQUITIES (F2)');
+          } else if (key === 'F3') {
+            document.querySelector('.wl-tab[data-cat="RATES"]').click();
+            showToast('FILTER: RATES (F3)');
+          } else if (key === 'F4') {
+            document.querySelector('.wl-tab[data-cat="FX"]').click();
+            showToast('FILTER: FX & CMDTY (F4)');
+          } else if (key === 'F8') {
+            executeCommand(document.getElementById('commandInput').value);
+          }
+        };
+
+        document.querySelectorAll('.fkey-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleFKey(btn.dataset.fkey));
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (['F1', 'F2', 'F3', 'F4', 'F8'].includes(e.key)) {
+            e.preventDefault();
+            handleFKey(e.key);
+          }
+          if (e.key === 'Escape') {
+            document.getElementById('helpModal').classList.add('hidden');
+          }
+        });
+
+        // Help modal close
+        document.getElementById('closeHelpBtn').addEventListener('click', () => {
+          document.getElementById('helpModal').classList.add('hidden');
+        });
+
+        // Responsive chart resize (including iframe reveal inside Morning Canvas)
+        window.addEventListener('resize', drawPriceChart);
+        const chartContainer = document.getElementById('chartContainer');
+        if (chartContainer && typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(() => drawPriceChart()).observe(chartContainer);
+        }
+      };
+
+      const init = () => {
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderTape();
+        initCommandBar();
+        initChartHover();
+        bindUIEvents();
+        selectSecurity('AAPL');
+        renderNews();
+        state.tickTimer = setInterval(runLiveTick, 1300);
+      };
+
+      window.addEventListener('load', init);
+    })();
+  </script>
+</body>
+</html>
