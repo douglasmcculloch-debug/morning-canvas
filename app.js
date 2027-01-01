@@ -93,17 +93,8 @@
     calcium: false,
     calciumFoods: false,
     vitamins: false,
-    hydration: false,
-    checkins: false,
     multiFacts: true
   };
-
-  const DEFAULT_HABITS = [
-    { id: "vitd", label: "Vitamin D (helps calcium absorb)" },
-    { id: "walk", label: "15-minute daylight walk" },
-    { id: "stretch", label: "Quick neck & shoulder stretch" },
-    { id: "meds", label: "Evening check-in / unwind" }
-  ];
 
   const DEFAULT_LINKS = [
     { label: "HyperEyz", url: "https://douglasmcculloch-debug.github.io/hypereyz/" },
@@ -130,14 +121,13 @@
     { id: "calcium", title: "Daily Health", span: "span-4" },
     { id: "punchlist", title: "Punch List", span: "span-4" },
     { id: "emails", title: "Daily Emails", span: "span-4" },
-    { id: "focus", title: "Focus Studio", span: "span-4" },
-    { id: "markets", title: "Market Pulse", span: "span-8" }
+    { id: "markets", title: "Market Pulse", span: "span-12" }
   ];
 
   const LAYOUT_PRESETS = {
     glance: {
       density: "glance",
-      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-3",
@@ -147,13 +137,12 @@
         calcium: "span-4",
         punchlist: "span-4",
         emails: "span-4",
-        focus: "span-4",
-        markets: "span-8"
+        markets: "span-12"
       }
     },
     threeCol: {
       density: "glance",
-      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "focus", "markets"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "calcium", "punchlist", "emails", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-4",
@@ -162,14 +151,13 @@
         homestead: "span-4",
         calcium: "span-4",
         punchlist: "span-4",
-        emails: "span-4",
-        focus: "span-4",
-        markets: "span-4"
+        emails: "span-6",
+        markets: "span-6"
       }
     },
     cozy: {
       density: "cozy",
-      order: ["gameday", "weather", "calendar", "renewals", "homestead", "punchlist", "calcium", "emails", "focus", "markets"],
+      order: ["gameday", "weather", "calendar", "renewals", "homestead", "punchlist", "calcium", "emails", "markets"],
       spans: {
         gameday: "span-12",
         weather: "span-4",
@@ -179,8 +167,7 @@
         punchlist: "span-6",
         calcium: "span-6",
         emails: "span-6",
-        focus: "span-6",
-        markets: "span-6"
+        markets: "span-12"
       }
     }
   };
@@ -349,6 +336,7 @@
     const validZoneIds = new Set(ZONE_META.map((z) => z.id));
     merged.layoutOrder = merged.layoutOrder.filter((id) => validZoneIds.has(id));
     merged.hiddenZones = merged.hiddenZones.filter((id) => validZoneIds.has(id));
+    if (merged.activeFilter === "focus") merged.activeFilter = "all";
     ZONE_META.forEach((z) => {
         if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
       });
@@ -816,6 +804,8 @@
     const isTerminalTab = state.activeFilter === "terminal";
     const isEmbeddedTab = isStillformTab || isTerminalTab;
 
+    const hydCard = document.getElementById("hydrationTopCard");
+    if (hydCard) hydCard.classList.toggle("hidden", isEmbeddedTab);
     if (grid) grid.classList.toggle("hidden", isEmbeddedTab);
 
     const sfPanel = document.getElementById("stillformTabPanel");
@@ -839,7 +829,6 @@
         }
       }
     }
-
     state.layoutOrder.forEach((zoneId) => {
       const card = grid.querySelector(`[data-zone="${zoneId}"]`);
       if (!card) return;
@@ -1253,8 +1242,6 @@
   function updateHealthCompactSummary() {
     const total = computeCalciumTotal();
     const vitStats = getVitaminStats();
-    const water = Number((state.daily && state.daily.water) || 0);
-    const habitsDone = DEFAULT_HABITS.filter((h) => Boolean(state.daily && state.daily.habits && state.daily.habits[h.id])).length;
 
     const calMini = document.getElementById("calciumMiniBadge");
     if (calMini) calMini.textContent = `${total.toLocaleString()} / 1,200 mg`;
@@ -1264,12 +1251,6 @@
 
     const cVit = document.getElementById("healthCompactVit");
     if (cVit) cVit.textContent = vitStats.multiTaken ? `${vitStats.taken} / ${vitStats.total} · Multi ✓` : `${vitStats.taken} / ${vitStats.total}`;
-
-    const cWater = document.getElementById("healthCompactWater");
-    if (cWater) cWater.textContent = `${water} / 8`;
-
-    const cHabits = document.getElementById("healthCompactHabits");
-    if (cHabits) cHabits.textContent = `${habitsDone} / ${DEFAULT_HABITS.length}`;
   }
 
   function renderHealthLayout() {
@@ -1291,9 +1272,7 @@
 
     const sectionMap = [
       { key: "calcium", bodyId: "healthSecCalcium", secAttr: "calcium" },
-      { key: "vitamins", bodyId: "healthSecVitamins", secAttr: "vitamins" },
-      { key: "hydration", bodyId: "healthSecHydration", secAttr: "hydration" },
-      { key: "checkins", bodyId: "healthSecCheckins", secAttr: "checkins" }
+      { key: "vitamins", bodyId: "healthSecVitamins", secAttr: "vitamins" }
     ];
 
     sectionMap.forEach(({ key, bodyId, secAttr }) => {
@@ -1632,212 +1611,6 @@
     updateHealthCompactSummary();
   }
 
-  /* ---------------- Focus Studio (3 Modes) ---------------- */
-  function renderFocusMode() {
-    const validModes = new Set(["top3", "timer", "dump"]);
-    if (!validModes.has(state.focusMode)) state.focusMode = "top3";
-    document.querySelectorAll("#focusModeTabs .mini-pill").forEach((b) => {
-      b.classList.toggle("active", b.dataset.focusMode === state.focusMode);
-    });
-    document.getElementById("focusPanelTop3")?.classList.toggle("hidden", state.focusMode !== "top3");
-    document.getElementById("focusPanelTimer")?.classList.toggle("hidden", state.focusMode !== "timer");
-    document.getElementById("focusPanelDump")?.classList.toggle("hidden", state.focusMode !== "dump");
-  }
-
-  function renderTop3() {
-    const intent = document.getElementById("dailyIntentionInput");
-    if (document.activeElement !== intent) intent.value = state.daily.intention || "";
-
-    const list = document.getElementById("top3List");
-    list.innerHTML = "";
-    state.daily.top3.forEach((task, idx) => {
-      const li = document.createElement("li");
-      li.className = "top3-item" + (task.done ? " done" : "") + (task.primary ? " is-primary" : "");
-
-      const chk = document.createElement("button");
-      chk.type = "button";
-      chk.className = "soft-check";
-      chk.textContent = task.done ? "✓" : "";
-      chk.addEventListener("click", () => {
-        task.done = !task.done;
-        saveState();
-        renderTop3();
-      });
-
-      const input = document.createElement("input");
-      input.type = "text";
-      input.value = task.text || "";
-      input.placeholder = idx === 0 ? "Priority #1 — your main anchor today" : `Priority #${idx + 1}`;
-      input.addEventListener("input", () => {
-        task.text = input.value;
-        saveState();
-      });
-
-      const star = document.createElement("button");
-      star.type = "button";
-      star.className = "star-btn" + (task.primary ? " active" : "");
-      star.title = "Mark as #1 must-do";
-      star.textContent = task.primary ? "★" : "☆";
-      star.addEventListener("click", () => {
-        state.daily.top3.forEach((t, i) => (t.primary = i === idx));
-        saveState();
-        renderTop3();
-      });
-
-      li.append(chk, input, star);
-      list.appendChild(li);
-    });
-  }
-
-  function renderParking() {
-    const list = document.getElementById("parkingList");
-    list.innerHTML = "";
-    const items = state.daily.parking || [];
-    if (!items.length) {
-      list.innerHTML = `<li class="focus-helper">Parking lot is empty — mind is clear.</li>`;
-      return;
-    }
-    items.forEach((txt, idx) => {
-      const li = document.createElement("li");
-      li.className = "park-chip";
-      li.innerHTML = `<span>${escapeHtml(txt)}</span>`;
-
-      const promote = document.createElement("button");
-      promote.type = "button";
-      promote.className = "park-action";
-      promote.textContent = "→ Top 3";
-      promote.addEventListener("click", () => {
-        const slot = state.daily.top3.findIndex((t) => !t.text.trim());
-        if (slot === -1) {
-          showToast("Top 3 is full — check one off first.");
-          return;
-        }
-        state.daily.top3[slot].text = txt;
-        state.daily.parking.splice(idx, 1);
-        state.focusMode = "top3";
-        saveState();
-        renderFocusMode();
-        renderTop3();
-        renderParking();
-      });
-
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "park-del";
-      del.textContent = "×";
-      del.addEventListener("click", () => {
-        state.daily.parking.splice(idx, 1);
-        saveState();
-        renderParking();
-      });
-
-      li.append(promote, del);
-      list.appendChild(li);
-    });
-  }
-
-  /* Focus Timer + Gentle Web Audio Soundscape */
-  let timerTotalSec = 25 * 60;
-  let timerRemainingSec = 25 * 60;
-  let timerRunning = false;
-  let timerInterval = null;
-  let timerPhase = "Focus";
-  let audioCtx = null;
-  let noiseNode = null;
-  let activeSound = "off";
-
-  function stopAmbientSound() {
-    if (noiseNode) {
-      try {
-        noiseNode.stop();
-        noiseNode.disconnect();
-      } catch {
-        // ignore
-      }
-      noiseNode = null;
-    }
-  }
-
-  function playAmbientSound(kind) {
-    stopAmbientSound();
-    activeSound = kind;
-    if (kind === "off") return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-
-      const bufferSize = 2 * audioCtx.sampleRate;
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        if (kind === "brown") {
-          data[i] = (lastOut + 0.02 * white) / 1.02;
-          lastOut = data[i];
-          data[i] *= 2.4;
-        } else {
-          // Soft rain-like filtered pink hiss
-          data[i] = white * 0.35;
-        }
-      }
-
-      const src = audioCtx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = kind === "brown" ? 280 : 1200;
-
-      const gain = audioCtx.createGain();
-      gain.gain.value = kind === "brown" ? 0.16 : 0.07;
-
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(audioCtx.destination);
-      src.start();
-      noiseNode = src;
-    } catch {
-      showToast("Ambient audio blocked by browser.");
-    }
-  }
-
-  function updateTimerUI() {
-    const m = Math.floor(timerRemainingSec / 60);
-    const s = timerRemainingSec % 60;
-    document.getElementById("timerDisplay").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    document.getElementById("timerPhaseLabel").textContent = timerPhase;
-    const pct = timerTotalSec > 0 ? 1 - timerRemainingSec / timerTotalSec : 0;
-    document.getElementById("timerRing").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
-    document.getElementById("timerStartBtn").textContent = timerRunning ? "Pause" : "Start";
-    const count = state.daily.focusSessions || 0;
-    document.getElementById("sessionsLabel").textContent = `${count} focus session${count === 1 ? "" : "s"} completed today`;
-  }
-
-  function chimeComplete() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(528, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 1.25);
-    } catch {
-      // ignore
-    }
-  }
-
   /* ---------------- Markets ---------------- */
   function renderMarkets() {
     const mk = dataRef.markets || { tickers: [], movers: [] };
@@ -1876,7 +1649,7 @@
     document.getElementById("marketUpdated").textContent = mk.updatedNote || "";
   }
 
-  /* ---------------- Bonus Wellness & Daily Rhythm ---------------- */
+  /* ---------------- Top Hydration & Daily Health Quote Card ---------------- */
   function renderWellness() {
     const drops = document.getElementById("waterDrops");
     if (drops) {
@@ -1900,34 +1673,11 @@
       }
     }
 
-    const hList = document.getElementById("habitsList");
-    if (hList) {
-      hList.innerHTML = "";
-      let doneCount = 0;
-      DEFAULT_HABITS.forEach((h) => {
-        const done = Boolean(state.daily.habits[h.id]);
-        if (done) doneCount += 1;
-        const li = document.createElement("li");
-        li.className = "habit-item" + (done ? " done" : "");
-        li.innerHTML = `<span class="soft-check">${done ? "✓" : ""}</span><span>${escapeHtml(h.label)}</span>`;
-        li.addEventListener("click", () => {
-          state.daily.habits[h.id] = !done;
-          saveState();
-          renderWellness();
-        });
-        hList.appendChild(li);
-      });
-      const habitsBadge = document.getElementById("habitsCountBadge");
-      if (habitsBadge) habitsBadge.textContent = `${doneCount} / ${DEFAULT_HABITS.length}`;
-    }
-
     const dayIdx = new Date().getDate() % QUOTES.length;
     const qText = document.getElementById("dailyQuoteText");
     const qAuthor = document.getElementById("dailyQuoteAuthor");
     if (qText) qText.textContent = QUOTES[dayIdx].text;
     if (qAuthor) qAuthor.textContent = `— ${QUOTES[dayIdx].author}`;
-
-    updateHealthCompactSummary();
   }
 
   /* ---------------- Game-Day Weather & Travel Strip (Luca Crossbar Rinks) ---------------- */
@@ -2822,6 +2572,7 @@
     const validZoneIds = new Set(ZONE_META.map((z) => z.id));
     merged.layoutOrder = merged.layoutOrder.filter((id) => validZoneIds.has(id));
     merged.hiddenZones = (merged.hiddenZones || []).filter((id) => validZoneIds.has(id));
+    if (merged.activeFilter === "focus") merged.activeFilter = "all";
     ZONE_META.forEach((z) => {
       if (!merged.layoutOrder.includes(z.id)) merged.layoutOrder.push(z.id);
     });
@@ -2925,9 +2676,6 @@
         await pullCloudState(true);
         renderCalcium();
         renderVitamins();
-        renderFocusMode();
-        renderTop3();
-        renderParking();
         renderWellness();
         renderHealthLayout();
       })
@@ -3003,10 +2751,6 @@
     renderEmails();
     renderCalcium();
     renderVitamins();
-    renderFocusMode();
-    renderTop3();
-    renderParking();
-    updateTimerUI();
     renderMarkets();
     renderWellness();
     renderHealthLayout();
@@ -3338,85 +3082,6 @@
       });
     }
 
-    // Focus studio tabs
-    document.querySelectorAll("#focusModeTabs .mini-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.focusMode = btn.dataset.focusMode;
-        saveState();
-        renderFocusMode();
-      });
-    });
-
-    document.getElementById("dailyIntentionInput").addEventListener("input", (e) => {
-      state.daily.intention = e.target.value;
-      saveState();
-    });
-
-    // Focus timer controls
-    document.querySelectorAll("#timerPresets .mini-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        clearInterval(timerInterval);
-        timerRunning = false;
-        timerTotalSec = Number(btn.dataset.minutes) * 60;
-        timerRemainingSec = timerTotalSec;
-        timerPhase = btn.dataset.phase;
-        document.querySelectorAll("#timerPresets .mini-pill").forEach((b) => b.classList.toggle("active", b === btn));
-        updateTimerUI();
-      });
-    });
-
-    document.getElementById("timerStartBtn").addEventListener("click", () => {
-      if (timerRunning) {
-        clearInterval(timerInterval);
-        timerRunning = false;
-        updateTimerUI();
-        return;
-      }
-      timerRunning = true;
-      updateTimerUI();
-      timerInterval = setInterval(() => {
-        timerRemainingSec -= 1;
-        if (timerRemainingSec <= 0) {
-          clearInterval(timerInterval);
-          timerRunning = false;
-          timerRemainingSec = 0;
-          if (timerPhase.includes("Focus") || timerPhase.includes("Deep")) {
-            state.daily.focusSessions = (state.daily.focusSessions || 0) + 1;
-            saveState();
-          }
-          chimeComplete();
-          showToast(`${timerPhase} complete — take a gentle breath!`);
-        }
-        updateTimerUI();
-      }, 1000);
-    });
-
-    document.getElementById("timerResetBtn").addEventListener("click", () => {
-      clearInterval(timerInterval);
-      timerRunning = false;
-      timerRemainingSec = timerTotalSec;
-      updateTimerUI();
-    });
-
-    document.querySelectorAll(".sound-pills .mini-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".sound-pills .mini-pill").forEach((b) => b.classList.toggle("active", b === btn));
-        playAmbientSound(btn.dataset.sound);
-      });
-    });
-
-    // Parking lot
-    document.getElementById("parkingForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("parkingInput");
-      const val = input.value.trim();
-      if (!val) return;
-      state.daily.parking.unshift(val);
-      input.value = "";
-      saveState();
-      renderParking();
-    });
-
     // Arrange mode (drag & drop + resize directly on page)
     const arrangeBtn = document.getElementById("arrangeBtn");
     if (arrangeBtn) {
@@ -3704,8 +3369,6 @@
       const todayEvs = events.filter((e) => eventDateKey(e) === tKey);
       const emails = Array.isArray(dataRef.emails) ? dataRef.emails : [];
       const unreadCount = emails.filter((e) => e.unread).length;
-      const doneTop3 = (state.daily.top3 || []).filter((t) => t.text && t.done).length;
-      const totalTop3 = (state.daily.top3 || []).filter((t) => t.text).length;
 
       const nextRenewal = getUpcomingRenewals(30)[0];
       const nextRinkEv = getUpcomingCrossbarEvents("all")[0];
@@ -3741,10 +3404,7 @@
           : `Daily Health check: ${calTotal.toLocaleString()} / ${CALCIUM_GOAL.toLocaleString()} mg Ca (${calPct}%) · Vitamins: ${vitStats.taken}/${vitStats.total} · Water: ${state.daily.water || 0}/8.`,
         emails.length > 0
           ? `Inbox pulse: ${unreadCount} unread out of ${emails.length} recent emails. Top subject: "${emails[0].subject}".`
-          : `Inbox looks calm and caught up right now.`,
-        totalTop3 > 0
-          ? `Focus check: ${doneTop3} of ${totalTop3} Top-3 priorities checked off today.`
-          : `Tip: Drop up to 3 priorities into Focus Studio, or drag me anywhere on the screen!`
+          : `Inbox looks calm and caught up right now.`
       ];
       const msg = lines[briefIdx % lines.length];
       briefIdx += 1;

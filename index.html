@@ -15,8 +15,8 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=8" />
-  <link rel="stylesheet" href="editorial-theme.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="editorial-theme.css?v=6" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -77,7 +77,7 @@
       </form>
 
       <p class="auth-note">
-        Uses your existing private SubTracker Supabase login so Daily Health (Calcium, Vitamins, Water &amp; Check-ins), Focus Top 3, Calendar, and Renewals Due Soon stay securely synced in one place.
+        Uses your existing private SubTracker Supabase login so Hydration, Daily Health (Calcium &amp; Vitamins), Punch List, Calendar, and Renewals Due Soon stay securely synced in one place.
       </p>
     </div>
   </section>
@@ -190,7 +190,6 @@
         <button class="filter-pill" data-filter="wellness">Health</button>
         <button class="filter-pill" data-filter="markets">Markets</button>
         <button class="filter-pill" data-filter="terminal">Terminal</button>
-        <button class="filter-pill" data-filter="focus">Focus</button>
         <button class="filter-pill" data-filter="stillform">StillForm</button>
       </nav>
     </section>
@@ -199,6 +198,25 @@
     <section class="launchpad-strip" id="launchpadStrip" aria-label="Favorite links">
       <div class="launchpad-pills" id="launchpadPills"></div>
       <button class="add-link-pill" id="addLinkBtn" title="Add a favorite link">+ Shortcut</button>
+    </section>
+
+    <!-- Hydration & Daily Health Quote Card (under Launchpad Strip, above first Card/Zone) -->
+    <section class="zone-pill hydration-top-card" id="hydrationTopCard" aria-label="Daily Hydration and Quote">
+      <div class="hydration-top-row">
+        <div class="hydration-top-meta">
+          <span class="zone-tag tag-sky">
+            <span class="zone-dot"></span>
+            Hydration
+          </span>
+          <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
+        </div>
+        <div class="water-drops hydration-top-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
+      </div>
+
+      <div class="quote-pill hydration-top-quote" id="dailyQuoteBox">
+        <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
+        <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
+      </div>
     </section>
 
     <!-- Helpful Banner shown only while Move/Arrange Mode is on -->
@@ -386,7 +404,7 @@
         <p class="zone-footnote" id="homesteadUpdated">Live compact sync from SeasonKeeper</p>
       </article>
 
-      <!-- ZONE: Daily Health (Calcium, Vitamins, Hydration, Gentle Check-ins & Daily Rhythm Quote) -->
+      <!-- ZONE: Daily Health (Calcium & Vitamins) -->
       <article class="zone-pill span-3 tall-zone" data-zone="calcium" data-category="wellness" draggable="false" id="healthZone">
         <div class="zone-header">
           <span class="zone-tag tag-sage">
@@ -408,14 +426,6 @@
           <div class="health-compact-chip">
             <span class="health-compact-label">Vitamins</span>
             <span class="health-compact-val" id="healthCompactVit">0 / 4</span>
-          </div>
-          <div class="health-compact-chip">
-            <span class="health-compact-label">Water</span>
-            <span class="health-compact-val" id="healthCompactWater">0 / 8</span>
-          </div>
-          <div class="health-compact-chip">
-            <span class="health-compact-label">Check-ins</span>
-            <span class="health-compact-val" id="healthCompactHabits">0 / 4</span>
           </div>
         </div>
 
@@ -495,42 +505,6 @@
               </form>
             </div>
           </section>
-
-          <!-- Subsection 3: Hydration -->
-          <section class="health-subblock" data-health-sec="hydration">
-            <div class="health-sec-head">
-              <button type="button" class="health-sec-trigger" data-health-toggle="hydration" aria-expanded="true">
-                <span class="health-sec-chevron" aria-hidden="true">▾</span>
-                <span class="subhead-inline">Hydration</span>
-              </button>
-              <span class="pill-action static-pill" id="waterCountBadge">0 / 8 glasses</span>
-            </div>
-
-            <div class="health-sec-body" id="healthSecHydration">
-              <div class="water-drops" id="waterDrops" role="group" aria-label="Water glasses tracker"></div>
-            </div>
-          </section>
-
-          <!-- Subsection 4: Gentle Check-ins -->
-          <section class="health-subblock" data-health-sec="checkins">
-            <div class="health-sec-head">
-              <button type="button" class="health-sec-trigger" data-health-toggle="checkins" aria-expanded="true">
-                <span class="health-sec-chevron" aria-hidden="true">▾</span>
-                <span class="subhead-inline">Gentle Check-ins</span>
-              </button>
-              <span class="pill-action static-pill" id="habitsCountBadge">0 / 4</span>
-            </div>
-
-            <div class="health-sec-body" id="healthSecCheckins">
-              <ul class="habits-list" id="habitsList"></ul>
-            </div>
-          </section>
-        </div>
-
-        <!-- Daily Rhythm Quote anchored at the bottom of Daily Health -->
-        <div class="quote-pill health-quote-anchor" id="dailyQuoteBox">
-          <p class="quote-text" id="dailyQuoteText">“Calm progress compounds faster than hurried perfection.”</p>
-          <span class="quote-author" id="dailyQuoteAuthor">— Morning Note</span>
         </div>
       </article>
 
@@ -586,79 +560,6 @@
 
         <ul class="email-list" id="emailList"></ul>
         <p class="zone-footnote" id="emailsUpdated">Synced from Gmail</p>
-      </article>
-
-      <!-- ZONE: Focus Studio -->
-      <article class="zone-pill span-4" data-zone="focus" data-category="focus" draggable="false">
-        <div class="zone-header">
-          <span class="zone-tag tag-plum">
-            <span class="zone-dot"></span>
-            Focus Studio
-          </span>
-          <div class="tab-pills" id="focusModeTabs">
-            <button class="mini-pill active" data-focus-mode="top3">Top 3</button>
-            <button class="mini-pill" data-focus-mode="timer">Timer</button>
-            <button class="mini-pill" data-focus-mode="dump">Parking Lot</button>
-          </div>
-        </div>
-
-        <div class="intention-pill">
-          <span class="intention-label">Today's anchor</span>
-          <input
-            type="text"
-            id="dailyIntentionInput"
-            placeholder="One sentence: what would make today feel peaceful &amp; complete?"
-          />
-        </div>
-
-        <div class="focus-panel" id="focusPanelTop3">
-          <p class="focus-helper">Keep it gentle — just 3 meaningful things today. Star your #1 must-do.</p>
-          <ul class="top3-list" id="top3List"></ul>
-        </div>
-
-        <div class="focus-panel hidden" id="focusPanelTimer">
-          <div class="timer-layout">
-            <div class="timer-ring-wrap">
-              <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="ring-track" cx="60" cy="60" r="50" />
-                <circle class="ring-fill ring-plum" id="timerRing" cx="60" cy="60" r="50" />
-              </svg>
-              <div class="ring-center">
-                <span class="ring-value timer-digits" id="timerDisplay">25:00</span>
-                <span class="ring-unit" id="timerPhaseLabel">Focus</span>
-              </div>
-            </div>
-
-            <div class="timer-controls-col">
-              <div class="preset-pills" id="timerPresets">
-                <button class="mini-pill active" data-minutes="25" data-phase="Focus">25m</button>
-                <button class="mini-pill" data-minutes="45" data-phase="Deep Work">45m</button>
-                <button class="mini-pill" data-minutes="5" data-phase="Short Break">5m</button>
-                <button class="mini-pill" data-minutes="15" data-phase="Reset">15m</button>
-              </div>
-              <div class="timer-btn-row">
-                <button class="pill-btn-solid plum-btn" id="timerStartBtn">Start</button>
-                <button class="pill-btn-ghost" id="timerResetBtn">Reset</button>
-              </div>
-              <div class="sound-pills" aria-label="Ambient sound">
-                <span class="sound-label">Sound:</span>
-                <button class="mini-pill active" data-sound="off">Off</button>
-                <button class="mini-pill" data-sound="brown">Soft hum</button>
-                <button class="mini-pill" data-sound="rain">Light rain</button>
-              </div>
-              <p class="focus-helper" id="sessionsLabel">0 focus sessions completed today</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="focus-panel hidden" id="focusPanelDump">
-          <p class="focus-helper">Park wandering thoughts here so they stop tugging at your attention. Send any item to Top 3 later.</p>
-          <form class="quick-add-pill" id="parkingForm" autocomplete="off">
-            <input type="text" id="parkingInput" placeholder="Park a quick thought or errand…" required />
-            <button type="submit" class="pill-btn-solid plum-btn">Park it</button>
-          </form>
-          <ul class="parking-list" id="parkingList"></ul>
-        </div>
       </article>
 
       <!-- ZONE: Market Pulse -->
@@ -883,7 +784,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>
