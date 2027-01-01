@@ -25,70 +25,69 @@
   function applyPalette(id) {
     const p = validIds.has(id) ? id : 'mist';
     document.documentElement.dataset.palette = p;
-    document.body.dataset.palette = p;
+    if (document.body && document.body.dataset) {
+      delete document.body.dataset.palette;
+    }
     try { localStorage.setItem(PALETTE_KEY, p); } catch (e) {}
-    document.querySelectorAll('.ed-palette-swatch').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.palette === p);
+    document.querySelectorAll('[data-ed-palette]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.edPalette === p);
     });
   }
 
-  function syncThemeLabel(btn) {
-    const isDark =
-      document.documentElement.getAttribute('data-theme') === 'dark' ||
-      document.body.classList.contains('theme-dark');
-    document.body.classList.toggle('theme-dark', isDark);
-    if (btn) btn.textContent = isDark ? 'Light' : 'Dark';
+  function syncThemeState() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (document.body) {
+      document.body.classList.toggle('theme-dark', isDark);
+    }
+    document.querySelectorAll('[data-appearance-btn]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.appearanceBtn === (isDark ? 'dark' : 'light'));
+    });
   }
 
-  function mountBar() {
-    if (document.getElementById('edUtilityStrip')) return;
+  function mountPaletteControls() {
+    // Remove legacy top utility strip if ever present
+    const legacyBar = document.getElementById('edUtilityStrip');
+    if (legacyBar) legacyBar.remove();
 
-    const bar = document.createElement('div');
-    bar.id = 'edUtilityStrip';
-    bar.className = 'ed-utility-strip';
-    bar.innerHTML = `
-      <div class="ed-utility-inner">
-        <span class="ed-utility-label">Morning Canvas · Personal Suite</span>
-        <div class="ed-utility-controls">
-          <div class="ed-palette-swatches" aria-label="Color theme">
-            ${PALETTES.map(
-              (p) =>
-                `<button type="button" class="ed-palette-swatch" data-palette="${p.id}" style="--sw:${p.swatch}" title="${p.name}"></button>`
-            ).join('')}
-          </div>
-          <span class="ed-utility-sep"></span>
-          <button type="button" class="ed-utility-btn" id="edThemeToggleBtn">Dark</button>
-        </div>
-      </div>
-    `;
-    document.body.insertBefore(bar, document.body.firstChild);
+    const slot = document.getElementById('layoutPalettePills');
+    if (slot) {
+      slot.innerHTML = PALETTES.map(
+        (p) =>
+          `<button type="button" class="mood-swatch-btn" data-ed-palette="${p.id}">` +
+          `<span class="swatch-dot" style="background:${p.swatch};"></span>${p.name}` +
+          `</button>`
+      ).join('');
 
-    bar.querySelectorAll('.ed-palette-swatch').forEach((btn) => {
-      btn.addEventListener('click', () => applyPalette(btn.dataset.palette));
+      slot.querySelectorAll('[data-ed-palette]').forEach((btn) => {
+        btn.addEventListener('click', () => applyPalette(btn.dataset.edPalette));
+      });
+    }
+
+    document.querySelectorAll('[data-appearance-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const want = btn.dataset.appearanceBtn;
+        const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        if (want === cur) return;
+        const nativeBtn = document.getElementById('themeBtn');
+        if (nativeBtn) {
+          nativeBtn.click();
+        } else {
+          document.documentElement.setAttribute('data-theme', want);
+          syncThemeState();
+        }
+      });
     });
 
-    const toggleBtn = document.getElementById('edThemeToggleBtn');
-    toggleBtn.addEventListener('click', () => {
-      const nativeBtn = document.getElementById('themeBtn');
-      if (nativeBtn) {
-        nativeBtn.click();
-      } else {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-      }
-      setTimeout(() => syncThemeLabel(toggleBtn), 30);
-    });
-
-    const obs = new MutationObserver(() => syncThemeLabel(toggleBtn));
+    const obs = new MutationObserver(() => syncThemeState());
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     applyPalette(getSavedPalette());
-    syncThemeLabel(toggleBtn);
+    syncThemeState();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountBar);
+    document.addEventListener('DOMContentLoaded', mountPaletteControls);
   } else {
-    mountBar();
+    mountPaletteControls();
   }
 })();

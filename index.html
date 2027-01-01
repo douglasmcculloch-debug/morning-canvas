@@ -16,7 +16,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css?v=9" />
-  <link rel="stylesheet" href="editorial-theme.css?v=6" />
+  <link rel="stylesheet" href="editorial-theme.css?v=7" />
 </head>
 <body data-density="glance">
   <!-- Soft ambient backdrop shapes -->
@@ -601,9 +601,26 @@
       <div class="drawer-header">
         <div>
           <h2 id="customizeTitle">Personalize your Morning Canvas layout</h2>
-          <p class="drawer-sub">Pick a bright backdrop mood, resize widths, reorder, or show/hide zones.</p>
+          <p class="drawer-sub">Switch Light/Dark appearance, pick a color palette, resize widths, reorder, or show/hide zones.</p>
         </div>
         <button class="pill-btn-ghost" id="closeCustomizeBtn">Done</button>
+      </div>
+
+      <div class="mood-row">
+        <span class="subhead-inline" style="margin:0;">Appearance</span>
+        <div class="mood-pills">
+          <button type="button" class="mood-swatch-btn active" data-appearance-btn="light">
+            <span class="swatch-dot swatch-white"></span>Light
+          </button>
+          <button type="button" class="mood-swatch-btn" data-appearance-btn="dark">
+            <span class="swatch-dot swatch-dark"></span>Dark
+          </button>
+        </div>
+      </div>
+
+      <div class="mood-row">
+        <span class="subhead-inline" style="margin:0;">Color Palette</span>
+        <div class="mood-pills" id="layoutPalettePills" aria-label="Color palette"></div>
       </div>
 
       <div class="mood-row">
@@ -612,45 +629,6 @@
           <button type="button" class="mood-swatch-btn active" data-preset-btn="glance">Glance (4 + 4)</button>
           <button type="button" class="mood-swatch-btn" data-preset-btn="threeCol">3-Column</button>
           <button type="button" class="mood-swatch-btn" data-preset-btn="cozy">Cozy</button>
-        </div>
-      </div>
-
-      <div class="mood-row">
-        <span class="subhead-inline" style="margin:0;">Pill Box Color</span>
-        <div class="mood-pills">
-          <button type="button" class="mood-swatch-btn card-style-btn active" data-card-style-btn="colorblock">
-            <span class="swatch-dot swatch-colorblock"></span>Color-Block
-          </button>
-          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="tinted">
-            <span class="swatch-dot swatch-tinted"></span>Bold Tinted
-          </button>
-          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="graphite">
-            <span class="swatch-dot swatch-graphite"></span>Graphite
-          </button>
-          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="white">
-            <span class="swatch-dot swatch-white"></span>Crisp White
-          </button>
-          <button type="button" class="mood-swatch-btn card-style-btn" data-card-style-btn="steel">
-            <span class="swatch-dot swatch-steel"></span>Cool Steel
-          </button>
-        </div>
-      </div>
-
-      <div class="mood-row">
-        <span class="subhead-inline" style="margin:0;">Background Mood</span>
-        <div class="mood-pills">
-          <button type="button" class="mood-swatch-btn active" data-mood-btn="slate">
-            <span class="swatch-dot swatch-slate"></span>Crisp Studio
-          </button>
-          <button type="button" class="mood-swatch-btn" data-mood-btn="ocean">
-            <span class="swatch-dot swatch-ocean"></span>Deep Horizon
-          </button>
-          <button type="button" class="mood-swatch-btn" data-mood-btn="stone">
-            <span class="swatch-dot swatch-stone"></span>Tailored Stone
-          </button>
-          <button type="button" class="mood-swatch-btn" data-mood-btn="dark">
-            <span class="swatch-dot swatch-dark"></span>Midnight
-          </button>
         </div>
       </div>
 
@@ -784,7 +762,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=17"></script>
-  <script src="palette-bar.js?v=1"></script>
+  <script src="app.js?v=18"></script>
+  <script src="palette-bar.js?v=2"></script>
 </body>
 </html>

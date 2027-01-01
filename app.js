@@ -537,14 +537,20 @@
 
   /* ---------------- Theme, Crisp Moods, Pill Colors & Density ---------------- */
   function applyTheme() {
-    document.documentElement.setAttribute("data-theme", state.theme);
+    const isDark = state.theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    document.body.classList.toggle("theme-dark", isDark);
     document.documentElement.setAttribute("data-mood", state.mood || "slate");
     document.documentElement.setAttribute("data-card-style", state.cardStyle || "colorblock");
     document.body.setAttribute("data-density", state.density || "glance");
 
-    document.querySelectorAll(".mood-swatch-btn").forEach((btn) => {
+    document.querySelectorAll("[data-appearance-btn]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.appearanceBtn === (isDark ? "dark" : "light"));
+    });
+
+    document.querySelectorAll("[data-mood-btn]").forEach((btn) => {
       const m = btn.dataset.moodBtn;
-      const isActive = (m === "dark" && state.theme === "dark") || (state.theme === "light" && m === (state.mood || "slate"));
+      const isActive = (m === "dark" && isDark) || (!isDark && m === (state.mood || "slate"));
       btn.classList.toggle("active", isActive);
     });
 
@@ -3119,10 +3125,11 @@
       });
     }
 
-    // Background mood swatch pills
-    document.querySelectorAll(".mood-swatch-btn").forEach((btn) => {
+    // Background mood swatch pills (legacy)
+    document.querySelectorAll("[data-mood-btn]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const m = btn.dataset.moodBtn;
+        if (!m) return;
         if (m === "dark") {
           state.theme = "dark";
         } else {
