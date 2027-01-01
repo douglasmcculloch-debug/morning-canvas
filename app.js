@@ -576,12 +576,14 @@
     }
   }
 
-  function applyLayoutPreset(name) {
+  function applyLayoutPreset(name, { resetOrder = false } = {}) {
     const preset = LAYOUT_PRESETS[name];
     if (!preset) return;
     state.preset = name;
     state.density = preset.density;
-    state.layoutOrder = [...preset.order];
+    if (resetOrder || !Array.isArray(state.layoutOrder) || !state.layoutOrder.length) {
+      state.layoutOrder = [...preset.order];
+    }
     state.zoneSpans = { ...preset.spans };
     saveState();
     applyTheme();
@@ -3455,7 +3457,7 @@
     document.getElementById("resetLayoutBtn").addEventListener("click", () => {
       state.activeFilter = "all";
       state.hiddenZones = [];
-      applyLayoutPreset("glance");
+      applyLayoutPreset("glance", { resetOrder: true });
       showToast("Layout restored to Quick-Glance default.");
     });
 
