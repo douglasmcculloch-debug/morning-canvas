@@ -812,6 +812,34 @@
   function applyLayoutAndFilter() {
     setupZoneArrangeControls();
     const grid = document.getElementById("dashboardGrid");
+    const isStillformTab = state.activeFilter === "stillform";
+    const isTerminalTab = state.activeFilter === "terminal";
+    const isEmbeddedTab = isStillformTab || isTerminalTab;
+
+    if (grid) grid.classList.toggle("hidden", isEmbeddedTab);
+
+    const sfPanel = document.getElementById("stillformTabPanel");
+    if (sfPanel) {
+      sfPanel.classList.toggle("hidden", !isStillformTab);
+      if (isStillformTab) {
+        const frame = document.getElementById("stillformEmbedFrame");
+        if (frame && !frame.getAttribute("src")) {
+          frame.setAttribute("src", "https://douglasmcculloch-debug.github.io/stillform/");
+        }
+      }
+    }
+
+    const termPanel = document.getElementById("terminalTabPanel");
+    if (termPanel) {
+      termPanel.classList.toggle("hidden", !isTerminalTab);
+      if (isTerminalTab) {
+        const frame = document.getElementById("terminalEmbedFrame");
+        if (frame && !frame.getAttribute("src")) {
+          frame.setAttribute("src", "terminal.html?v=1");
+        }
+      }
+    }
+
     state.layoutOrder.forEach((zoneId) => {
       const card = grid.querySelector(`[data-zone="${zoneId}"]`);
       if (!card) return;
@@ -826,24 +854,10 @@
         b.classList.toggle("active", b.dataset.spanBtn === span);
       });
 
-      const isStillformTab = state.activeFilter === "stillform";
-      const gridEl = document.getElementById("dashboardGrid");
-      const sfPanel = document.getElementById("stillformTabPanel");
-      if (gridEl) gridEl.classList.toggle("hidden", isStillformTab);
-      if (sfPanel) {
-        sfPanel.classList.toggle("hidden", !isStillformTab);
-        if (isStillformTab) {
-          const frame = document.getElementById("stillformEmbedFrame");
-          if (frame && !frame.getAttribute("src")) {
-            frame.setAttribute("src", "https://douglasmcculloch-debug.github.io/stillform/");
-          }
-        }
-      }
-
       const isHiddenByUser = state.hiddenZones.includes(zoneId);
       const cats = (card.getAttribute("data-category") || "").split(/\s+/).filter(Boolean);
       const matchesFilter = state.activeFilter === "all" || cats.includes(state.activeFilter);
-      card.classList.toggle("hidden-zone", isStillformTab || isHiddenByUser || !matchesFilter);
+      card.classList.toggle("hidden-zone", isEmbeddedTab || isHiddenByUser || !matchesFilter);
     });
 
     document.querySelectorAll("#zoneFilterPills .filter-pill").forEach((btn) => {
@@ -3047,6 +3061,18 @@
 
     document.getElementById("stillformBackToCanvasBtn")?.addEventListener("click", () => {
       state.activeFilter = "all";
+      saveState();
+      applyLayoutAndFilter();
+    });
+
+    document.getElementById("terminalBackToCanvasBtn")?.addEventListener("click", () => {
+      state.activeFilter = "all";
+      saveState();
+      applyLayoutAndFilter();
+    });
+
+    document.getElementById("openTerminalFromMarketsBtn")?.addEventListener("click", () => {
+      state.activeFilter = "terminal";
       saveState();
       applyLayoutAndFilter();
     });

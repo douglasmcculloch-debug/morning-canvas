@@ -189,6 +189,7 @@
         <button class="filter-pill" data-filter="daily">Daily</button>
         <button class="filter-pill" data-filter="wellness">Health</button>
         <button class="filter-pill" data-filter="markets">Markets</button>
+        <button class="filter-pill" data-filter="terminal">Terminal</button>
         <button class="filter-pill" data-filter="focus">Focus</button>
         <button class="filter-pill" data-filter="stillform">StillForm</button>
       </nav>
@@ -220,6 +221,23 @@
       </div>
       <div style="position:relative;width:100%;height:calc(100vh - 210px);min-height:620px;background:#f5f0e8;">
         <iframe id="stillformEmbedFrame" title="StillForm Exercise Studio" style="width:100%;height:100%;border:0;display:block;" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <!-- Embedded TERM//PRO Financial Terminal Tab Panel -->
+    <section class="stillform-tab-panel terminal-tab-panel hidden" id="terminalTabPanel" aria-label="TERM//PRO Financial Terminal" style="margin: 12px 0 24px; background: var(--surface-solid, #ffffff); border: 1px solid var(--border, #e2e8ec); overflow: hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border, #e2e8ec);flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:700;font-size:0.95rem;">TERM//PRO · Financial Terminal</span>
+          <span style="font-size:0.8rem;opacity:0.7;">Market Monitor · Price Chart (GP) · Security Depth (DES) · Live Wire</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a class="pill-action" href="terminal.html" target="_blank" rel="noopener">Open Full Screen &#8599;</a>
+          <button type="button" class="mini-pill" id="terminalBackToCanvasBtn">Back to Zones</button>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:calc(100vh - 210px);min-height:680px;background:#0a0a0c;">
+        <iframe id="terminalEmbedFrame" title="TERM//PRO Financial Terminal" style="width:100%;height:100%;border:0;display:block;" loading="lazy"></iframe>
       </div>
     </section>
 
@@ -650,7 +668,10 @@
             <span class="zone-dot"></span>
             Market Pulse
           </span>
-          <span class="pill-action static-pill" id="marketSessionBadge">US Markets · Snapshot</span>
+          <div class="header-right-pills">
+            <span class="pill-action static-pill" id="marketSessionBadge">US Markets · Snapshot</span>
+            <button type="button" class="pill-action" id="openTerminalFromMarketsBtn" title="Open TERM//PRO Financial Terminal panel">Terminal →</button>
+          </div>
         </div>
 
         <div class="market-tickers" id="marketTickers"></div>
@@ -862,7 +883,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
   <script src="palette-bar.js?v=1"></script>
 </body>
 </html>
